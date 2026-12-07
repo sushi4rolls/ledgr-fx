@@ -27,7 +27,7 @@ const prod = process.argv[2] === "production";
 // e.g. VAULT_PATH=/path/to/your/vault npm run dev
 // Without VAULT_PATH, the copy step is skipped (build still succeeds)
 const vaultPlugin = process.env.VAULT_PATH
-  ? `${process.env.VAULT_PATH}/.obsidian/plugins/ledgr`
+  ? `${process.env.VAULT_PATH}/.obsidian/plugins/ledgr-fx`
   : null;
 
 const copyPlugin = {

@@ -1,10 +1,10 @@
 {
-  "id": "ledgr",
-  "name": "Ledgr",
-  "version": "0.3.9",
+  "id": "ledgr-fx",
+  "name": "Ledgr FX",
+  "version": "0.3.9-fx.1",
   "minAppVersion": "1.1.0",
-  "description": "Multi-currency personal finance. Track spending, budgets, net worth, and international transfers — all in your vault.",
-  "author": "jcig789",
-  "authorUrl": "https://github.com/jcig789",
+  "description": "Fork of Ledgr with working multi-currency support and automatic ECB exchange rates. Track spending, budgets and net worth \u2014 all in your vault.",
+  "author": "sushi4rolls (fork of Ledgr by jcig789)",
+  "authorUrl": "https://github.com/sushi4rolls/ledgr-fx",
   "isDesktopOnly": false
 }

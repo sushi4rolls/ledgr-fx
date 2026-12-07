@@ -1,3 +1,10 @@
+> **Ledgr FX** — a fork of [Ledgr](https://github.com/jcig789/ledgr) by jcig789 (MIT).
+> Changes: conversion between any two currencies, automatic ECB exchange rates
+> (Frankfurter API, toggleable), fixed cross-currency sums, transfer tracker removed.
+> Plugin id is `ledgr-fx`, so it doesn't collide with community updates of Ledgr —
+> disable the original Ledgr before enabling this one.
+> Migrating: copy `.obsidian/plugins/ledgr/data.json` into `.obsidian/plugins/ledgr-fx/`.
+
 # Ledgr — Personal Finance for Obsidian
 
 Multi-currency personal finance tracker that lives entirely inside your Obsidian vault. No accounts, no cloud, no subscriptions.
