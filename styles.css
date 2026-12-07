@@ -5175,3 +5175,56 @@ tr.pending-delete {
   .ledgr-plan-grid-3 .ledgr-plan-value { font-size: 17px; }
   .ledgr-plan-row { grid-template-columns: minmax(0, 1fr) 70px 90px; gap: 10px; }
 }
+
+/* ─── Neutralize Obsidian's default button chrome on ghost-style buttons ──
+   Obsidian styles `button:not(.clickable-icon)` with a grey fill + shadow,
+   which outranks single-class rules. Element+class selectors + !important. */
+button:is(.ledgr-currency-btn, .ledgr-edit-btn, .ledgr-del-btn, .ledgr-remove-btn, .ledgr-link-btn, .ledgr-top-tab, .ledgr-toggle-btn, .ledgr-nw-history-range-btn, .ledgr-stmt-refresh-btn),
+.ledgr-segmented > button,
+.ledgr-month-row > button {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+button:is(.ledgr-currency-btn, .ledgr-top-tab, .ledgr-toggle-btn, .ledgr-nw-history-range-btn).active,
+.ledgr-segmented > button.active {
+  background: var(--background-primary) !important;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.08), 0 0 0 0.5px var(--background-modifier-border) !important;
+  color: var(--text-normal) !important;
+}
+button:is(.ledgr-edit-btn, .ledgr-del-btn) {
+  width: 28px; height: 28px; padding: 0 !important; border-radius: 8px !important;
+  color: var(--text-faint) !important; display: inline-flex; align-items: center; justify-content: center;
+}
+button:is(.ledgr-edit-btn, .ledgr-del-btn):hover { background: var(--background-modifier-hover) !important; color: var(--text-normal) !important; }
+button.ledgr-del-btn:hover { color: var(--ledgr-red) !important; }
+button.ledgr-edit-btn svg { width: 15px; height: 15px; }
+button.ledgr-remove-btn { color: var(--ledgr-red) !important; }
+button.ledgr-link-btn { padding: 0 !important; height: auto !important; color: var(--text-accent) !important; }
+/* Outlined secondary buttons (Log, Cancel …) — calm, consistent */
+button.ledgr-budget-btn:not(.ledgr-toggle-btn):not(.mod-cta) {
+  background: var(--background-primary) !important;
+  box-shadow: 0 0 0 1px var(--background-modifier-border) !important;
+  border: none !important;
+}
+.ledgr-btn-row button.ledgr-budget-btn:not(.mod-cta) { box-shadow: none !important; background: transparent !important; }
+.ledgr-btn-row button.ledgr-budget-btn:not(.mod-cta):hover { background: var(--background-modifier-hover) !important; }
+/* Primary */
+button.mod-cta:is(.ledgr-log-btn, .ledgr-budget-btn) {
+  background: var(--text-normal) !important; color: var(--background-primary) !important; box-shadow: none !important;
+}
+
+/* Table rows: actions cell shouldn't break row lines */
+:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements) table td { vertical-align: middle; }
+:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements) table td:last-child { white-space: nowrap; }
+/* Uniform row dividers in data tables (action column used to have its own offset line) */
+:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements) table :is(td, th) {
+  border-top: none !important;
+  border-bottom: 1px solid var(--background-modifier-border) !important;
+  padding-top: 10px; padding-bottom: 10px;
+}
+:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements) table tr:last-child td { border-bottom: none !important; }
+:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements) table tr { border: none !important; }
+/* Action cell must stay a table cell (flex broke the row height/divider alignment) */
+td.ledgr-tx-actions { display: table-cell !important; text-align: right; width: 72px; }
+td.ledgr-tx-actions > button { vertical-align: middle; margin-left: 2px; }
