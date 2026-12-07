@@ -99,6 +99,7 @@ export class ConfigModal extends Modal {
         t.setPlaceholder("PHP, USD").setValue(secondary.join(", ")).onChange((v) => {
           this.plugin.settings.secondaryCurrencies = v
             .split(",").map((c) => c.trim().toUpperCase()).filter(Boolean);
+          this.saveCurrenciesSoon();
         })
       );
 
@@ -110,6 +111,7 @@ export class ConfigModal extends Modal {
         t.setPlaceholder("USD").setValue((settings.extraRateCurrencies ?? []).join(", ")).onChange((v) => {
           this.plugin.settings.extraRateCurrencies = v
             .split(",").map((c) => c.trim().toUpperCase()).filter(Boolean);
+          this.saveCurrenciesSoon();
         })
       );
 
@@ -556,6 +558,19 @@ export class ConfigModal extends Modal {
           new Notice("Setup wizard failed to open. Click the wallet icon or restart Obsidian to begin.");
         });
     }, 500); // 500ms matches plugin startup delay — ensures ConfigModal fully closes first
+  }
+
+  // Ledgr FX: currency fields save themselves (no separate Save click needed)
+  private currencySaveTimer: number | null = null;
+  private saveCurrenciesSoon() {
+    if (this.currencySaveTimer) window.clearTimeout(this.currencySaveTimer);
+    this.currencySaveTimer = window.setTimeout(() => {
+      void (async () => {
+        await this.plugin.saveSettings();
+        this.app.workspace.trigger("ledgr:settings-changed");
+        this.app.workspace.trigger("ledgr:transaction-saved");
+      })();
+    }, 600);
   }
 
   onClose() {
