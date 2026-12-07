@@ -5469,3 +5469,13 @@ button.ledgr-budget-btn:not(.mod-cta) { color: var(--text-normal) !important; }
   background: color-mix(in srgb, var(--ledgr-red) 85%, var(--text-normal)) !important;
   opacity: 0.3;
 }
+
+/* Set remaining */
+.ledgr-set-remaining { margin-left: 10px; font-size: 12px; }
+.ledgr-month-plan .ledgr-plan-row-detail { overflow: visible; }
+.ledgr-remaining-list { display: flex; flex-direction: column; gap: 4px; margin: 12px 0; }
+.ledgr-remaining-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--background-modifier-border); }
+.ledgr-remaining-cat { font-weight: 600; }
+.ledgr-remaining-field { display: flex; align-items: center; gap: 8px; }
+.ledgr-remaining-field input { width: 120px !important; text-align: right; }
+.ledgr-remaining-btns { justify-content: flex-start; gap: 8px; }

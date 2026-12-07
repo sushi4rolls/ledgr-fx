@@ -1,4 +1,5 @@
 import { ItemView, WorkspaceLeaf, TFile, normalizePath, Notice, Events, setIcon, Platform } from "obsidian";
+import { BudgetRemainingModal } from "./BudgetRemainingModal";
 import { Transaction } from "../data/transactions";
 import { renderTabNav } from "./tabs";
 import LedgrPlugin from "../main";
@@ -1300,6 +1301,11 @@ export class DashboardView extends ItemView {
         detail += remaining >= 0 ? ` · ${fmt(remaining / daysLeft)}/day` : ` · ${fmt(-remaining)} over`;
       }
       row("Budgets", detail, Math.max(budgetLimit, budgetSpent), budgetSpent / budgetLimit);
+      if (month === today.slice(0, 7)) {
+        const detailEl = list.lastElementChild?.querySelector(".ledgr-plan-row-detail");
+        const setLink = detailEl?.createEl("a", { text: "Set remaining", cls: "ledgr-link-btn ledgr-set-remaining" });
+        if (setLink) setLink.onclick = () => new BudgetRemainingModal(this.app, this.plugin, () => { void this.render(); }).open();
+      }
     }
     if (otherSpent > 0) {
       row("Other", "not budgeted", otherSpent);

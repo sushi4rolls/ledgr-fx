@@ -100,3 +100,57 @@ export async function recategorizeBillTransactions(
   if (updated > 0) app.workspace.trigger("ledgr:transaction-saved");
   return updated;
 }
+
+export const BUDGET_ADJUSTMENT_NOTE = "Budget adjustment";
+
+/**
+ * Ledgr FX: replace this month's "Budget adjustment" for a category with one
+ * new expense row (or remove it when amount is 0). Idempotent — setting the
+ * remaining amount twice never stacks adjustments.
+ */
+export async function setBudgetAdjustment(
+  app: App,
+  settings: LedgrSettings,
+  month: string,          // YYYY-MM
+  category: string,
+  amount: number,         // >= 0, in `currency`
+  currency: string,
+  date: string,           // YYYY-MM-DD
+): Promise<void> {
+  const folder = normalizePath(`${settings.financeFolder}/transactions`);
+  const filePath = normalizePath(`${folder}/${month}.md`);
+  const isAdjRow = (l: string) => {
+    if (!l.startsWith("| ") || l.startsWith("| Date") || l.startsWith("|--")) return false;
+    const c = l.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((x) => x.trim());
+    return c.length >= 7 && c[1] === "expense" && c[4] === category && c[6] === BUDGET_ADJUSTMENT_NOTE;
+  };
+  const isAdjDv = (l: string) => l.startsWith("%%[date::") && l.includes(`[note:: ${BUDGET_ADJUSTMENT_NOTE}]`)
+    && l.includes(`[category:: ${category}]`) && l.includes("[type:: expense]");
+
+  const sub = BUDGET_ADJUSTMENT_NOTE;
+  const amt = Math.round(amount * 100) / 100;
+  const entry = amt > 0
+    ? `| ${date} | expense | ${amt} | ${currency} | ${category} | ${sub} | ${BUDGET_ADJUSTMENT_NOTE} | ocf |\n` +
+      `%%[date:: ${date}] [type:: expense] [amount:: ${amt}] [currency:: ${currency}] [category:: ${category}] [subcategory:: ${sub}] [note:: ${BUDGET_ADJUSTMENT_NOTE}] [stream:: ocf]%%`
+    : "";
+
+  const file = app.vault.getAbstractFileByPath(filePath);
+  if (file instanceof TFile) {
+    await app.vault.process(file, (content) => {
+      const kept = content.split("\n").filter((l) => !isAdjRow(l) && !isAdjDv(l));
+      while (kept.length && kept[kept.length - 1].trim() === "") kept.pop();
+      return entry ? kept.join("\n") + "\n" + entry : kept.join("\n");
+    });
+  } else if (entry) {
+    const header = [
+      `# Transactions — ${month}`, "",
+      `%% Dataview queries: TABLE amount, category FROM "${settings.financeFolder}/transactions" WHERE type = "expense" %%`, "",
+      "| Date | Type | Amount | Currency | Category | Subcategory | Note | Stream |",
+      "|------|------|--------|----------|----------|-------------|------|--------|",
+      entry,
+    ].join("\n");
+    await ensureParentFolder(app, filePath);
+    await app.vault.create(filePath, header);
+  }
+  app.workspace.trigger("ledgr:transaction-saved");
+}
