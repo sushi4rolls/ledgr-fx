@@ -372,8 +372,7 @@ export class DashboardView extends ItemView {
     // Daily countdown banner
     this.renderCountdownBanner(contentEl, budgetConfig, summary);
 
-    // Cash Flow Health panel — shown for all months with data
-    this.renderCashFlowHealth(contentEl, summary);
+    // Ledgr FX: Cash Flow Health removed from the dashboard (full statement lives in Statements)
 
     // Opex / Capex breakdown
     this.renderOpexCapex(contentEl, summary, budgetConfig);
