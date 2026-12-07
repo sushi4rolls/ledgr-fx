@@ -4174,7 +4174,8 @@ tr.pending-delete {
 .ledgr-bulk-header-row {
   display: grid;
   /* TYPE column widened to minmax(130px,1.6fr) to fit "Liability" without clipping */
-  grid-template-columns: 2fr 1fr 1fr 1fr minmax(130px, 1.6fr) auto;
+  /* Ledgr FX: 7 columns — name, amount+currency, due, category, type, frequency, remove */
+  grid-template-columns: minmax(110px, 1.6fr) minmax(150px, 1.6fr) minmax(60px, 0.8fr) minmax(90px, 1fr) minmax(130px, 1.3fr) minmax(90px, 1fr) auto;
   gap: var(--ledgr-spacing-xs);
   padding: var(--ledgr-spacing-xs) 0;
   border-bottom: 1px solid var(--ledgr-rule);
@@ -4191,7 +4192,7 @@ tr.pending-delete {
   display: grid;
   /* 6 explicit columns — liab-type select placed into col 4 (same as hidden cat col)
      so it never creates a 7th implicit row that pushes the remove button down */
-  grid-template-columns: 2fr 1fr 1fr 1fr minmax(130px, 1.6fr) auto;
+  grid-template-columns: minmax(110px, 1.6fr) minmax(150px, 1.6fr) minmax(60px, 0.8fr) minmax(90px, 1fr) minmax(130px, 1.3fr) minmax(90px, 1fr) auto;
   gap: var(--ledgr-spacing-xs);
   align-items: center;
   padding: 3px 0;
@@ -4424,5 +4425,8 @@ tr.pending-delete {
   gap: 4px;
   min-width: 0;
 }
-.ledgr-bulk-amount-cell input { flex: 1 1 auto; min-width: 0; }
-.ledgr-bulk-amount-cell .ledgr-bulk-currency { flex: 0 0 auto; width: auto; }
+.ledgr-bulk-amount-cell input { flex: 1 1 auto; min-width: 70px; }
+.ledgr-bulk-amount-cell .ledgr-bulk-currency { flex: 0 0 72px; width: 72px; }
+/* Wider modal so all 7 columns fit on desktop */
+.modal.ledgr-bulk-modal { width: min(1080px, 95vw); max-width: 95vw; }
+

@@ -85,6 +85,7 @@ export class BulkObligationsModal extends Modal {
     const { contentEl } = this;
     contentEl.empty();
     contentEl.addClass("ledgr-bulk-obligations");
+    this.modalEl.addClass("ledgr-bulk-modal");
 
     contentEl.createEl("h2", { text: "Set Up Bills & Liabilities" });
     contentEl.createEl("p", {
@@ -95,7 +96,7 @@ export class BulkObligationsModal extends Modal {
     // Column headers
     const headerRow = contentEl.createDiv("ledgr-bulk-header-row");
     // Column 4: "Category" for bills, liability sub-type for liabilities — label covers both
-    ["Name", "Amount", "Due", "Category / Sub-type", "Type", ""].forEach((h) => {
+    ["Name", "Amount", "Due", "Category / Sub-type", "Type", "Frequency", ""].forEach((h) => {
       headerRow.createSpan({ text: h, cls: "ledgr-bulk-col-header" });
     });
 
@@ -230,7 +231,10 @@ export class BulkObligationsModal extends Modal {
       };
     }
 
-    // Remove row (col 6 — auto)
+    // Liability rows have no frequency — keep the column so ✕ stays in place
+    if (row.type === "liability") rowEl.createDiv("ledgr-bulk-freq-cell");
+
+    // Remove row (last column — auto)
     const removeBtn = rowEl.createEl("button", { text: "✕", cls: "ledgr-del-btn ledgr-bulk-remove" });
     removeBtn.onclick = () => { this.rows.splice(idx, 1); this.render(); };
   }
