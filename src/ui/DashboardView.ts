@@ -1243,7 +1243,18 @@ export class DashboardView extends ItemView {
       ? (expected > 0 && Math.abs(received - expected) / expected > 0.02 ? `received · ${fmt(expected)} expected` : "received")
       : expected > 0 ? "expected" : "set expected income in Projection";
     cell("Income", fmt(income), "is-pos", incomeSub);
-    cell("Expenses", fmt(expensesTotal), "", `${fmt(paidSoFar)} paid · ${fmt(toGo)} to go`);
+    cell("Expenses", fmt(expensesTotal), "");
+    // Paid / due as two clear figures under the total
+    const expCell = grid.lastElementChild as HTMLElement;
+    const split = expCell.createDiv("ledgr-plan-split");
+    const part = (label: string, v: number, cls: string) => {
+      const p = split.createDiv(`ledgr-plan-split-item ${cls}`);
+      p.createSpan({ cls: "ledgr-plan-dot" });
+      p.createSpan({ text: fmt(v), cls: "ledgr-plan-split-val" });
+      p.createSpan({ text: ` ${label}`, cls: "ledgr-plan-split-label" });
+    };
+    part("paid", paidSoFar, "is-paid");
+    part("due", toGo, "is-due");
     cell("Left over", fmt(left), left >= 0 ? "is-pos" : "is-neg", "end of month");
 
     // Bar: paid | to go | left over, relative to the larger of income and expenses
@@ -1253,7 +1264,18 @@ export class DashboardView extends ItemView {
       const w = Math.max(0, Math.min(100, (v / scale) * 100));
       if (w > 0) bar.createDiv({ cls: `ledgr-plan-seg ${cls}` }).style.width = `${w}%`;
     };
-    seg(paidSoFar, "is-fixed"); seg(toGo, "is-budget"); seg(Math.max(0, left), "is-left");
+    seg(paidSoFar, "is-paid"); seg(toGo, "is-due"); seg(Math.max(0, left), "is-left");
+    if (left < 0) seg(-left, "is-over");
+    const legend = card.createDiv("ledgr-plan-legend");
+    const leg = (label: string, v: number, cls: string) => {
+      const l = legend.createSpan(`ledgr-plan-legend-item ${cls}`);
+      l.createSpan({ cls: "ledgr-plan-dot" });
+      l.createSpan({ text: `${label} ${fmt(v)}` });
+    };
+    leg("Paid", paidSoFar, "is-paid");
+    leg("Due", toGo, "is-due");
+    if (left >= 0) leg("Left over", left, "is-left");
+    else leg("Short", -left, "is-over");
 
     // Breakdown rows
     const list = card.createDiv("ledgr-plan-list");
