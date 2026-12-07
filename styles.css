@@ -5455,3 +5455,12 @@ button.ledgr-budget-btn:not(.mod-cta) { color: var(--text-normal) !important; }
 .ledgr-month-plan .ledgr-plan-row-fill.is-over { background: var(--ledgr-red); }
 .ledgr-month-plan .ledgr-plan-row-detail { color: var(--text-faint); }
 .ledgr-month-plan .ledgr-plan-row-amt { font-weight: 500; color: var(--text-normal); }
+/* Bar follows the big numbers' colours; due = same red, hatched */
+.ledgr-month-plan .ledgr-plan-seg.is-paid { background: color-mix(in srgb, var(--ledgr-red) 85%, var(--text-normal)); opacity: 1; }
+.ledgr-month-plan .ledgr-plan-seg.is-due {
+  opacity: 1;
+  background: repeating-linear-gradient(135deg,
+    color-mix(in srgb, var(--ledgr-red) 85%, var(--text-normal)) 0 2px,
+    transparent 2px 4px);
+}
+.ledgr-month-plan .ledgr-plan-seg.is-left { background: color-mix(in srgb, var(--ledgr-green) 85%, var(--text-normal)); opacity: 1; }
