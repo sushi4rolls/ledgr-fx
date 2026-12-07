@@ -5228,3 +5228,67 @@ button.mod-cta:is(.ledgr-log-btn, .ledgr-budget-btn) {
 /* Action cell must stay a table cell (flex broke the row height/divider alignment) */
 td.ledgr-tx-actions { display: table-cell !important; text-align: right; width: 72px; }
 td.ledgr-tx-actions > button { vertical-align: middle; margin-left: 2px; }
+
+/* ─── List cards (Transactions, Scheduled) — same look as This month / Upcoming ── */
+.ledgr-list-card { margin: 0 0 12px; padding: 14px 18px !important; }
+.ledgr-list-card .ledgr-card-head { margin-bottom: 4px; }
+.ledgr-list-card .ledgr-card-title { margin: 0 !important; font-size: 13px !important; font-weight: 600 !important; }
+.ledgr-upcoming-payments { margin-bottom: 12px; }
+.ledgr-list-card .ledgr-tx-search-row { margin: 8px 0 4px; }
+
+.ledgr-list-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+.ledgr-list-row:last-child { border-bottom: none; padding-bottom: 2px; }
+.ledgr-list-date { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.ledgr-list-label { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ledgr-list-meta { font-size: 12px; color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ledgr-list-amt { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.ledgr-list-actions { display: flex; gap: 2px; opacity: 0.6; }
+.ledgr-list-row:hover .ledgr-list-actions { opacity: 1; }
+.ledgr-list-row.pending-delete { background: color-mix(in srgb, var(--ledgr-red) 6%, transparent); }
+button.ledgr-del-btn.ledgr-del-confirm { width: auto !important; padding: 0 8px !important; color: var(--ledgr-red) !important; font-size: 12px; }
+
+/* Scheduled rows inside the card */
+.ledgr-scheduled-section .ledgr-scheduled-list { margin-top: 2px; }
+.ledgr-scheduled-week-label {
+  font-size: 11px !important; color: var(--text-faint) !important; font-weight: 600;
+  margin: 10px 0 0; padding: 0; border: none !important; letter-spacing: 0 !important;
+}
+.ledgr-scheduled-row {
+  display: grid !important;
+  grid-template-columns: 14px minmax(0, 1fr) auto auto auto;
+  align-items: center; column-gap: 10px;
+  padding: 7px 0 !important; border-bottom: 1px solid var(--background-modifier-border) !important;
+}
+.ledgr-scheduled-row.ledgr-scheduled-paid { grid-template-columns: 14px minmax(0, 1fr) auto; }
+.ledgr-scheduled-marker { color: var(--text-faint); font-size: 10px; }
+.ledgr-scheduled-name { font-size: 14px; font-weight: 500; }
+.ledgr-scheduled-due { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+.ledgr-scheduled-amount { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.ledgr-scheduled-paid .ledgr-scheduled-name { color: var(--text-faint); }
+button.ledgr-scheduled-cta { height: 26px !important; padding: 0 10px !important; font-size: 12px; }
+.ledgr-scheduled-footer {
+  margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--background-modifier-border);
+  font-size: 12px; color: var(--text-muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+}
+.ledgr-scheduled-section > p.ledgr-meta { font-size: 12px; margin: 8px 0 0; }
+@media (max-width: 500px) {
+  .ledgr-list-row { grid-template-columns: 40px minmax(0, 1fr) auto auto; column-gap: 8px; }
+  .ledgr-list-actions { opacity: 1; }
+  .ledgr-scheduled-row { grid-template-columns: 14px minmax(0, 1fr) auto auto; }
+  .ledgr-scheduled-row .ledgr-scheduled-due { display: none; }
+}
+.ledgr-list-date { white-space: nowrap; }
+@media (max-width: 500px) {
+  .ledgr-list-row { grid-template-columns: 46px minmax(0, 1fr) auto auto; }
+  .ledgr-list-date { font-size: 11px; }
+}
+.ledgr-payment-due-row button, button.ledgr-scheduled-cta {
+  height: 26px !important; min-height: 0 !important; padding: 0 10px !important; font-size: 12px !important; width: auto !important;
+}

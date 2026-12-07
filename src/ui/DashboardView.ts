@@ -391,9 +391,9 @@ export class DashboardView extends ItemView {
   }
 
   renderTransactionSection(parent: HTMLElement, transactions: import("../data/transactions").Transaction[]) {
-    const txSection = parent.createDiv("ledgr-section");
-    const txHeader = txSection.createDiv("ledgr-section-header");
-    txHeader.createEl("h3", { text: "Recent Transactions" });
+    const txSection = parent.createDiv("ledgr-card ledgr-list-card");
+    const txHeader = txSection.createDiv("ledgr-card-head");
+    txHeader.createEl("h3", { text: "Transactions", cls: "ledgr-card-title" });
 
     // Search/filter — only shown when there are enough transactions to warrant it
     let filterText = "";
@@ -422,7 +422,7 @@ export class DashboardView extends ItemView {
     if (transactions.length > 10) {
       const viewAllLink = txHeader.createEl("a", {
         text: this.showAllTransactions ? "Show recent only ←" : `View all (${transactions.length}) →`,
-        cls: "ledgr-bearing-guidance-link",
+        cls: "ledgr-link-btn",
       });
       viewAllLink.onclick = () => {
         this.showAllTransactions = !this.showAllTransactions;
@@ -454,58 +454,46 @@ export class DashboardView extends ItemView {
       return;
     }
 
-    const tableWrap = txSection.createDiv("ledgr-tx-table-wrap");
-    const table = tableWrap.createEl("table", { cls: "ledgr-tx-table" });
-    const thead = table.createEl("thead");
-    const hrow = thead.createEl("tr");
-    // Category/Subcategory merged into one column. Type removed (redundant with amount colour).
-    ["Date", "Category", "Note", "Amount", ""].forEach((h) =>
-      hrow.createEl("th", {
-        text: h,
-        cls: h === "" ? "ledgr-th-actions" : h === "Note" ? "ledgr-th-note" : "",
-      })
-    );
-    const tbody = table.createEl("tbody");
+    const list = txSection.createDiv("ledgr-tx-list");
 
-    displayTxs.forEach((tx, idx) => {
-      const actualIndex = transactions.length - 1 - idx;
+    // Newest date first; keep each row's original file index for edit/delete
+    const ordered = transactions
+      .map((tx, i) => ({ tx, i }))
+      .sort((a, b) => b.tx.date.localeCompare(a.tx.date) || b.i - a.i);
+    ordered.forEach(({ tx, i: actualIndex }, idx) => {
       const isExtra = idx >= 10;
       const searchKey = [tx.category, tx.subcategory, tx.note].join(" ").toLowerCase();
-      const tr = tbody.createEl("tr", {
-        cls: `ledgr-tx-filterable${isExtra ? (this.showAllTransactions ? " ledgr-tx-row-extra" : " ledgr-tx-row-hidden ledgr-hidden") : ""}`,
+      const row = list.createDiv({
+        cls: `ledgr-list-row ledgr-tx-filterable${isExtra ? (this.showAllTransactions ? " ledgr-tx-row-extra" : " ledgr-tx-row-hidden ledgr-hidden") : ""}`,
       });
-      tr.dataset.search = searchKey;
+      row.dataset.search = searchKey;
 
-      // Date: compact on mobile (MMM D), full ISO on desktop
-      const dateCell = tr.createEl("td", { cls: "ledgr-tx-date-cell" });
-      dateCell.createSpan({ text: window.moment(tx.date).format("MMM D"), cls: "ledgr-tx-date-short" });
-      dateCell.createSpan({ text: tx.date, cls: "ledgr-tx-date-full" });
+      row.createDiv({ text: window.moment(tx.date).format("MMM D"), cls: "ledgr-list-date" });
 
-      // Category / Subcategory — two-line cell
-      const catCell = tr.createEl("td", { cls: "ledgr-tx-cat-cell" });
-      catCell.createDiv({ text: tx.category, cls: "ledgr-tx-cat" });
-      if (tx.subcategory && tx.subcategory !== tx.category) {
-        catCell.createDiv({ text: tx.subcategory, cls: "ledgr-tx-subcat" });
-      }
-
-      tr.createEl("td", { text: tx.note || "—", cls: "ledgr-note-col" });
-
-      const amtCell = tr.createEl("td", {
-        text: formatCurrency(tx.amount, tx.currency),
-        cls: tx.type === "income" ? "ledgr-income ledgr-text-right" : "ledgr-expense ledgr-text-right",
+      const hasNote = !!tx.note && tx.note !== "-" && tx.note !== "—";
+      const main = row.createDiv("ledgr-list-main");
+      main.createDiv({ text: hasNote ? tx.note : (tx.subcategory || tx.category), cls: "ledgr-list-label" });
+      main.createDiv({
+        text: hasNote ? [tx.category, tx.subcategory].filter(Boolean).join(" · ") : tx.category,
+        cls: "ledgr-list-meta",
       });
 
-      const actionTd = tr.createEl("td", { cls: "ledgr-tx-actions" });
-      const editBtn = actionTd.createEl("button", { cls: "ledgr-edit-btn" });
+      row.createDiv({
+        text: `${tx.type === "income" ? "+" : "−"}${formatCurrency(tx.amount, tx.currency)}`,
+        cls: `ledgr-list-amt ${tx.type === "income" ? "is-pos" : ""}`,
+      });
+
+      const actions = row.createDiv("ledgr-list-actions");
+      const editBtn = actions.createEl("button", { cls: "ledgr-edit-btn" });
       setIcon(editBtn, "pencil");
       editBtn.title = "Edit transaction";
       editBtn.onclick = () => new EditTransactionModal(
         this.app, this.plugin, tx, this.currentMonth, actualIndex,
         () => { void this.render(); }
       ).open();
-      const delBtn = actionTd.createEl("button", { text: "✕", cls: "ledgr-del-btn" });
+      const delBtn = actions.createEl("button", { text: "✕", cls: "ledgr-del-btn" });
       delBtn.title = "Delete transaction";
-      delBtn.onclick = () => this.handleDelete(delBtn, tr, this.currentMonth, actualIndex);
+      delBtn.onclick = () => this.handleDelete(delBtn, row, this.currentMonth, actualIndex);
     });
   }
 
@@ -536,7 +524,7 @@ export class DashboardView extends ItemView {
     if (urgentLiabilities.length === 0 && urgentBills.length === 0) return;
 
     const banner = parent.createDiv("ledgr-upcoming-payments");
-    banner.createDiv({ text: "Upcoming Payments", cls: "ledgr-upcoming-payments-title" });
+    banner.createDiv({ text: "Upcoming payments", cls: "ledgr-upcoming-payments-title" });
 
     urgentLiabilities.forEach((acc) => {
       const ld = acc.liabilityDetails!;
@@ -686,16 +674,16 @@ export class DashboardView extends ItemView {
       s + (convertToBase(i.paidAmount, i.currency, this.viewCurrency, this.plugin.settings.exchangeRates) ?? 0), 0);
     const remainingTotal = Math.max(0, scheduledTotal - paidTotal);
 
-    const section = parent.createDiv("ledgr-section ledgr-scheduled-section");
-    const hdr = section.createDiv("ledgr-section-header ledgr-scheduled-header");
-    hdr.createEl("h3", { text: "Scheduled This Month" });
+    const section = parent.createDiv("ledgr-card ledgr-list-card ledgr-scheduled-section");
+    const hdr = section.createDiv("ledgr-card-head ledgr-scheduled-header");
+    hdr.createEl("h3", { text: "Scheduled this month", cls: "ledgr-card-title" });
 
     // Collapsed by default on mobile, expanded on desktop
     let expanded = !Platform.isMobile;
     const unpaidCount = items.filter((i) => !i.isPaid).length;
     const toggleBtn = hdr.createEl("a", {
       text: expanded ? `${items.length} items` : `${unpaidCount} unpaid ↓`,
-      cls: "ledgr-bearing-guidance-link ledgr-scheduled-toggle",
+      cls: "ledgr-link-btn ledgr-scheduled-toggle",
     });
     const listEl = section.createDiv(`ledgr-scheduled-list${expanded ? "" : " ledgr-hidden"}`);
 
@@ -718,11 +706,11 @@ export class DashboardView extends ItemView {
 
     // Week grouping for unpaid items only
     const weekBoundaries = [
-      { label: "WEEK 1", days: [1, 7] },
-      { label: "WEEK 2", days: [8, 14] },
-      { label: "WEEK 3", days: [15, 21] },
-      { label: "WEEK 4", days: [22, 28] },
-      { label: "WEEK 5", days: [29, 31] },
+      { label: "Week 1", days: [1, 7] },
+      { label: "Week 2", days: [8, 14] },
+      { label: "Week 3", days: [15, 21] },
+      { label: "Week 4", days: [22, 28] },
+      { label: "Week 5", days: [29, 31] },
     ];
 
     let lastWeek = -1;
@@ -737,7 +725,7 @@ export class DashboardView extends ItemView {
 
       // Due date label
       const dueLabel = item.isPaid
-        ? "PAID"
+        ? "Paid"
         : item.daysUntilDue < 0
           ? `${Math.abs(item.daysUntilDue)}d overdue`
           : item.daysUntilDue === 0
@@ -773,14 +761,14 @@ export class DashboardView extends ItemView {
       if (!item.isPaid) {
         if (item.isLiability && item.liabilityAccount) {
           const payBtn = row.createEl("button", {
-            text: item.amountType === "variable" ? "Log →" : "Pay →",
+            text: item.amountType === "variable" ? "Log" : "Pay",
             cls: "ledgr-budget-btn ledgr-scheduled-cta",
           });
           payBtn.onclick = () => new LiabilityPaymentModal(
             this.app, this.plugin, item.liabilityAccount!, () => { void this.render(); }
           ).open();
         } else if (item.bill) {
-          const logBtn = row.createEl("button", { text: "Log →", cls: "ledgr-budget-btn ledgr-scheduled-cta" });
+          const logBtn = row.createEl("button", { text: "Log", cls: "ledgr-budget-btn ledgr-scheduled-cta" });
           logBtn.onclick = () => new BillPaymentModal(
             this.app, this.plugin, item.bill!, () => { void this.render(); }
           ).open();
@@ -800,7 +788,7 @@ export class DashboardView extends ItemView {
 
     // Render paid items as a flat block at the bottom — no week labels
     if (paidItems.length > 0) {
-      listEl.createDiv({ text: "PAID THIS MONTH", cls: "ledgr-scheduled-week-label ledgr-text-faint" });
+      listEl.createDiv({ text: "Paid this month", cls: "ledgr-scheduled-week-label ledgr-text-faint" });
       for (const item of paidItems) renderRow(item);
     }
 
@@ -1320,7 +1308,7 @@ export class DashboardView extends ItemView {
     if (this.pendingDelete) {
       window.clearTimeout(this.pendingDelete.timer);
       this.pendingDelete = null;
-      this.contentEl.querySelectorAll(".ledgr-tx-table tr.pending-delete").forEach((r) => {
+      this.contentEl.querySelectorAll(".ledgr-tx-list .pending-delete").forEach((r) => {
         r.classList.remove("pending-delete");
         const b = r.querySelector<HTMLButtonElement>(".ledgr-del-btn");
         if (b) { b.textContent = "✕"; b.classList.remove("ledgr-del-confirm"); }
