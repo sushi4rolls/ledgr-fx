@@ -1,4 +1,5 @@
 import { App, Modal, Notice } from "obsidian";
+import { recategorizeBillTransactions } from "../data/transactions";
 import { fillCategorySelect, parseCatKey } from "./categoryPicker";
 import { loadCategories } from "../data/categoryStore";
 import LedgrPlugin from "../main";
@@ -305,7 +306,13 @@ export class BillsModal extends Modal {
       if (b.frequency === "annual") b.dueMonth = Math.min(12, Math.max(1, parseInt(dueMonthInput.value) || 1));
       // Category
       const cat = parseCatKey(catSelect.value);
+      const prevCat = { category: b.category, subcategory: b.subcategory };
       b.category = cat.category; b.subcategory = cat.subcategory;
+      if (prevCat.category !== cat.category || prevCat.subcategory !== cat.subcategory) {
+        // Keep already-logged payments of this bill in step with its category
+        const n = await recategorizeBillTransactions(this.app, this.plugin.settings, b.name, prevCat, cat);
+        if (n > 0) new Notice(`Moved ${n} logged payment${n === 1 ? "" : "s"} to ${cat.category} › ${cat.subcategory}`);
+      }
       // Due date
       b.dueDateType = editDueDateType;
       if (editDueDateType === "day_of_month") {

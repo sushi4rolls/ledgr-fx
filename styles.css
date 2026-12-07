@@ -5292,3 +5292,13 @@ button.ledgr-scheduled-cta { height: 26px !important; padding: 0 10px !important
 .ledgr-payment-due-row button, button.ledgr-scheduled-cta {
   height: 26px !important; min-height: 0 !important; padding: 0 10px !important; font-size: 12px !important; width: auto !important;
 }
+
+/* Single-line transaction rows (desktop) — like Upcoming payments */
+.ledgr-tx-list .ledgr-list-row { padding: 7px 0; }
+.ledgr-tx-list .ledgr-list-main { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.ledgr-tx-list .ledgr-list-label { flex: 0 1 auto; }
+.ledgr-tx-list .ledgr-list-meta { flex: 1 1 auto; min-width: 0; font-size: 12px; }
+@media (max-width: 500px) {
+  .ledgr-tx-list .ledgr-list-main { display: block; }
+}
+button.ledgr-budget-btn:not(.mod-cta) { color: var(--text-normal) !important; }

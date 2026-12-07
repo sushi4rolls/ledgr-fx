@@ -56,3 +56,47 @@ export async function saveTransaction(app: App, settings: LedgrSettings, tx: Tra
   new Notice(`Saved: ${tx.currency} ${tx.amount} — ${tx.subcategory}`);
   app.workspace.trigger("ledgr:transaction-saved");
 }
+
+/**
+ * Ledgr FX: when a bill's category changes, move its already-logged payments
+ * (expense rows whose note is the bill's name and that still carry the old
+ * category) to the new category — table row and Dataview line both.
+ * Returns how many rows were updated.
+ */
+export async function recategorizeBillTransactions(
+  app: App,
+  settings: LedgrSettings,
+  billName: string,
+  from: { category: string; subcategory: string },
+  to: { category: string; subcategory: string },
+): Promise<number> {
+  const folder = normalizePath(`${settings.financeFolder}/transactions`) + "/";
+  const files = app.vault.getFiles().filter((f) => f.path.startsWith(folder) && /\d{4}-\d{2}\.md$/.test(f.name));
+  let updated = 0;
+  const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  for (const file of files) {
+    await app.vault.process(file, (content) => {
+      const lines = content.split("\n");
+      for (let i = 0; i < lines.length; i++) {
+        const l = lines[i];
+        if (l.startsWith("| ") && !l.startsWith("| Date") && !l.startsWith("|--")) {
+          const c = l.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((x) => x.trim());
+          if (c.length >= 7 && c[1] === "expense" && c[6] === billName && c[4] === from.category && c[5] === from.subcategory) {
+            c[4] = to.category; c[5] = to.subcategory;
+            lines[i] = `| ${c.join(" | ")} |`;
+            updated++;
+          }
+        } else if (l.startsWith("%%[date::") && l.includes("[type:: expense]")
+          && l.includes(`[note:: ${billName}]`)
+          && l.includes(`[category:: ${from.category}]`) && l.includes(`[subcategory:: ${from.subcategory}]`)) {
+          lines[i] = l
+            .replace(new RegExp(`\\[category:: ${esc(from.category)}\\]`), `[category:: ${to.category}]`)
+            .replace(new RegExp(`\\[subcategory:: ${esc(from.subcategory)}\\]`), `[subcategory:: ${to.subcategory}]`);
+        }
+      }
+      return lines.join("\n");
+    });
+  }
+  if (updated > 0) app.workspace.trigger("ledgr:transaction-saved");
+  return updated;
+}
