@@ -1,4 +1,5 @@
 import { ItemView, WorkspaceLeaf, TFile, normalizePath, Notice, Events, setIcon, Platform } from "obsidian";
+import { Transaction } from "../data/transactions";
 import { renderTabNav } from "./tabs";
 import LedgrPlugin from "../main";
 import { readMonthTransactions, summarize } from "../data/reader";
@@ -22,7 +23,7 @@ import { BillsModal } from "./BillsModal";
 import { loadBills, RecurringBill, resolveBillDueDay, isBillPaymentLogged, getDaysUntilBillDue, isBillActiveThisMonth } from "../data/bills";
 import { resolveLiabilityDueDay, formatDueLabel } from "../data/liabilities";
 import { BillPaymentModal } from "./BillPaymentModal";
-import { monthlyFixedTotal, billDayInMonth } from "../data/cashflowTimeline";
+import { billDayInMonth } from "../data/cashflowTimeline";
 
 export const DASHBOARD_VIEW_TYPE = "ledgr-dashboard";
 
@@ -223,11 +224,14 @@ export class DashboardView extends ItemView {
       }
     }
 
-    // Ledgr FX: month plan — expected income − fixed − budgets = left over
-    if (this.currentMonth >= window.moment().format("YYYY-MM")) {
-      await this.renderMonthPlan(contentEl, summary.totalIncome, budgetConfig);
+    // Ledgr FX: current/future months get one consolidated plan card; past months
+    // keep the actual-results cards (income, expenses, net, savings rate).
+    const planShown = this.currentMonth >= window.moment().format("YYYY-MM");
+    if (planShown) {
+      await this.renderMonthPlan(contentEl, transactions, budgetConfig);
     }
 
+    if (!planShown) {
     // Summary row: cards + gauge side by side
     const summaryRow = contentEl.createDiv("ledgr-summary-row");
 
@@ -341,6 +345,7 @@ export class DashboardView extends ItemView {
           null, "Remaining unpaid bills");
       }
     } catch { /* no networth data */ }
+    } // end !planShown
 
     // Urgency banner — overdue/due-soon alert (before transactions so it's always visible)
     if (this.isLiveMonth) {
@@ -1028,54 +1033,116 @@ export class DashboardView extends ItemView {
     cancelLink.onclick = () => { form.addClass("ledgr-hidden"); link.removeClass("ledgr-hidden"); };
   }
 
-  async renderMonthPlan(parent: HTMLElement, actualIncome: number, budgetConfig: BudgetConfig) {
+  async renderMonthPlan(parent: HTMLElement, transactions: Transaction[], budgetConfig: BudgetConfig) {
     const s = this.plugin.settings;
     const rates = s.exchangeRates;
     const cur = this.viewCurrency;
     const month = this.currentMonth;
+    const today = window.moment().format("YYYY-MM-DD");
     const fmt = (n: number) => formatCurrency(n, cur);
+    const conv = (amt: number, c: string) => convertToBase(amt, c || s.baseCurrency, cur, rates) ?? 0;
 
-    const expected = (s.expectedIncome ?? []).reduce((sum, i) => sum + (convertToBase(i.amount, i.currency, cur, rates) ?? 0), 0);
-    const income = actualIncome > 0 ? actualIncome : expected;
     const { bills } = await loadBills(this.app, s);
-    const fixed = monthlyFixedTotal(bills, month, cur, rates);
+    const monthBills = bills.filter((b) => !b.closedAt && b.amountType !== "variable" && b.amount > 0
+      && billDayInMonth(b, month) !== null
+      && ((b.frequency ?? "monthly") !== "once" || b.payments.length === 0 || b.payments.some((p) => p.date.startsWith(month))));
+    const billNames = new Set(monthBills.map((b) => b.name));
+    const isBillTx = (t: Transaction) => t.type === "expense" && billNames.has(t.note);
 
-    // Budgets minus bills already covering the same category (rent under Housing etc.)
+    // ── Income ──
+    const received = transactions.filter((t) => t.type === "income" && t.date <= today).reduce((a, t) => a + conv(t.amount, t.currency), 0);
+    const plannedIncome = transactions.filter((t) => t.type === "income" && t.date > today).reduce((a, t) => a + conv(t.amount, t.currency), 0);
+    const expected = (s.expectedIncome ?? []).reduce((a, i) => a + conv(i.amount, i.currency), 0);
+    const income = (received > 0 ? received : expected) + plannedIncome;
+
+    // ── Bills ──
+    let billsTotal = 0, billsPaid = 0, billsDue = 0;
+    monthBills.forEach((b) => {
+      const amt = conv(b.amount, b.currency);
+      billsTotal += amt;
+      const pays = b.payments.filter((p) => p.date.startsWith(month));
+      if (pays.length > 0) billsPaid += pays.reduce((a, p) => a + conv(p.amount, p.currency || b.currency), 0);
+      else billsDue += amt;
+    });
+
+    // ── Planned one-offs (future-dated expenses this month) ──
+    const plannedTx = transactions.filter((t) => t.type === "expense" && t.date > today);
+    const plannedTotal = plannedTx.reduce((a, t) => a + conv(t.amount, t.currency), 0);
+
+    // ── Budgets & other spending (actual, up to today, excluding bill payments) ──
+    const actual = transactions.filter((t) => t.type === "expense" && t.date <= today && !isBillTx(t));
     const billsByCat: Record<string, number> = {};
-    bills.filter((b) => !b.closedAt && b.amountType !== "variable" && billDayInMonth(b, month) !== null)
-      .forEach((b) => { billsByCat[b.category] = (billsByCat[b.category] ?? 0) + (convertToBase(b.amount, b.currency, cur, rates) ?? 0); });
-    const budgets = Object.entries(budgetConfig.limits ?? {}).reduce((sum, [cat, lim]) => {
-      const limit = convertToBase(lim, budgetConfig.currency || s.baseCurrency, cur, rates) ?? 0;
-      return sum + Math.max(0, limit - (billsByCat[cat] ?? 0));
-    }, 0);
-    if (income === 0 && fixed === 0 && budgets === 0) return;
-    const left = income - fixed - budgets;
+    monthBills.forEach((b) => { billsByCat[b.category] = (billsByCat[b.category] ?? 0) + conv(b.amount, b.currency); });
+    let budgetLimit = 0, budgetSpent = 0, budgetPart = 0;
+    const budgetCats = new Set(Object.keys(budgetConfig.limits ?? {}));
+    Object.entries(budgetConfig.limits ?? {}).forEach(([cat, lim]) => {
+      const limit = Math.max(0, conv(lim, budgetConfig.currency || s.baseCurrency) - (billsByCat[cat] ?? 0));
+      const spent = actual.filter((t) => t.category === cat).reduce((a, t) => a + conv(t.amount, t.currency), 0);
+      budgetLimit += limit; budgetSpent += spent; budgetPart += Math.max(limit, spent);
+    });
+    const otherSpent = actual.filter((t) => !budgetCats.has(t.category)).reduce((a, t) => a + conv(t.amount, t.currency), 0);
 
+    const expensesTotal = billsTotal + plannedTotal + budgetPart + otherSpent;
+    const paidSoFar = billsPaid + budgetSpent + otherSpent;
+    const toGo = Math.max(0, expensesTotal - paidSoFar);
+    const left = income - expensesTotal;
+    if (income === 0 && expensesTotal === 0) return;
+
+    // ── Render ──
     const card = parent.createDiv("ledgr-card ledgr-month-plan");
     const head = card.createDiv("ledgr-card-head");
-    head.createEl("h3", { text: "This month's plan", cls: "ledgr-card-title" });
+    head.createEl("h3", { text: month === today.slice(0, 7) ? "This month" : window.moment(month + "-01").format("MMMM"), cls: "ledgr-card-title" });
     const link = head.createEl("a", { text: "Projection →", cls: "ledgr-link-btn" });
     link.onclick = () => void this.plugin.openView("ledgr-projection");
 
-    const grid = card.createDiv("ledgr-plan-grid");
-    const cell = (label: string, value: string, cls = "", sub?: string) => {
+    const grid = card.createDiv("ledgr-plan-grid ledgr-plan-grid-3");
+    const cell = (label: string, value: string, cls: string, sub?: string) => {
       const c = grid.createDiv("ledgr-plan-cell");
       c.createDiv({ text: label, cls: "ledgr-stat-label" });
       c.createDiv({ text: value, cls: `ledgr-plan-value ${cls}` });
       if (sub) c.createDiv({ text: sub, cls: "ledgr-stat-sub" });
     };
-    cell("Income", fmt(income), "is-pos", actualIncome > 0 ? "received" : expected > 0 ? "expected" : "set expected income in Projection");
-    cell("Fixed", fmt(fixed), "", "recurring bills");
-    cell("Budgets", fmt(budgets), "", "variable spending");
-    cell("Left over", fmt(left), left >= 0 ? "is-pos" : "is-neg");
+    const incomeSub = received > 0
+      ? (expected > 0 && Math.abs(received - expected) / expected > 0.02 ? `received · ${fmt(expected)} expected` : "received")
+      : expected > 0 ? "expected" : "set expected income in Projection";
+    cell("Income", fmt(income), "is-pos", incomeSub);
+    cell("Expenses", fmt(expensesTotal), "", `${fmt(paidSoFar)} paid · ${fmt(toGo)} to go`);
+    cell("Left over", fmt(left), left >= 0 ? "is-pos" : "is-neg", "end of month");
 
-    if (income > 0) {
-      const bar = card.createDiv("ledgr-plan-bar");
-      const seg = (v: number, cls: string) => {
-        const w = Math.max(0, Math.min(100, (v / income) * 100));
-        if (w > 0) bar.createDiv({ cls: `ledgr-plan-seg ${cls}` }).style.width = `${w}%`;
-      };
-      seg(fixed, "is-fixed"); seg(budgets, "is-budget"); seg(Math.max(0, left), "is-left");
+    // Bar: paid | to go | left over, relative to the larger of income and expenses
+    const scale = Math.max(income, expensesTotal) || 1;
+    const bar = card.createDiv("ledgr-plan-bar");
+    const seg = (v: number, cls: string) => {
+      const w = Math.max(0, Math.min(100, (v / scale) * 100));
+      if (w > 0) bar.createDiv({ cls: `ledgr-plan-seg ${cls}` }).style.width = `${w}%`;
+    };
+    seg(paidSoFar, "is-fixed"); seg(toGo, "is-budget"); seg(Math.max(0, left), "is-left");
+
+    // Breakdown rows
+    const list = card.createDiv("ledgr-plan-list");
+    const row = (label: string, detail: string, amount: number, progress?: number) => {
+      const r = list.createDiv("ledgr-plan-row");
+      const l = r.createDiv("ledgr-plan-row-main");
+      l.createDiv({ text: label, cls: "ledgr-plan-row-label" });
+      l.createDiv({ text: detail, cls: "ledgr-plan-row-detail" });
+      if (progress !== undefined) {
+        const pb = r.createDiv("ledgr-plan-row-bar");
+        pb.createDiv({ cls: `ledgr-plan-row-fill${progress > 1 ? " is-over" : ""}` }).style.width = `${Math.min(100, progress * 100)}%`;
+      } else r.createDiv("ledgr-plan-row-bar is-empty");
+      r.createDiv({ text: fmt(amount), cls: "ledgr-plan-row-amt" });
+    };
+    if (billsTotal > 0) {
+      row("Bills", billsDue > 0 ? `${fmt(billsPaid)} paid · ${fmt(billsDue)} due` : "all paid", billsTotal, billsTotal ? billsPaid / billsTotal : 0);
+    }
+    if (plannedTotal > 0) {
+      const names = plannedTx.map((t) => `${t.note && t.note !== "-" ? t.note : t.subcategory} (${window.moment(t.date).format("D MMM")})`);
+      row("Planned", names.slice(0, 3).join(", ") + (names.length > 3 ? ` +${names.length - 3}` : ""), plannedTotal);
+    }
+    if (budgetLimit > 0) {
+      row("Budgets", `${fmt(budgetSpent)} of ${fmt(budgetLimit)} spent`, Math.max(budgetLimit, budgetSpent), budgetSpent / budgetLimit);
+    }
+    if (otherSpent > 0) {
+      row("Other spending", "not budgeted", otherSpent);
     }
   }
 

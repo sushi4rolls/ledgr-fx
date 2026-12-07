@@ -5154,3 +5154,24 @@ tr.pending-delete {
   background: transparent !important; border: none !important; box-shadow: none !important; color: var(--ledgr-red) !important;
 }
 .modal-content table td { vertical-align: middle; }
+
+/* ─── Month plan v2 ────────────────────────────────────────────────────── */
+.ledgr-plan-grid-3 { grid-template-columns: repeat(3, 1fr); }
+.ledgr-plan-list { margin-top: 14px; border-top: 1px solid var(--background-modifier-border); }
+.ledgr-plan-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) 120px 110px; gap: 16px; align-items: center;
+  padding: 10px 0; border-bottom: 1px solid var(--background-modifier-border);
+}
+.ledgr-plan-row:last-child { border-bottom: none; padding-bottom: 0; }
+.ledgr-plan-row-label { font-size: 14px; font-weight: 600; }
+.ledgr-plan-row-detail { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ledgr-plan-row-bar { height: 4px; border-radius: 4px; background: var(--background-modifier-border); overflow: hidden; }
+.ledgr-plan-row-bar.is-empty { background: transparent; }
+.ledgr-plan-row-fill { height: 100%; background: var(--text-muted); border-radius: 4px; }
+.ledgr-plan-row-fill.is-over { background: var(--ledgr-red); }
+.ledgr-plan-row-amt { text-align: right; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) {
+  .ledgr-plan-grid-3 { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .ledgr-plan-grid-3 .ledgr-plan-value { font-size: 17px; }
+  .ledgr-plan-row { grid-template-columns: minmax(0, 1fr) 70px 90px; gap: 10px; }
+}
