@@ -19,6 +19,7 @@ export class GoalModal extends Modal {
 
   constructor(app: App, plugin: LedgrPlugin, store: GoalStore, netWorth: NetWorthData, onSaved: () => void, editGoal?: Goal) {
     super(app);
+    this.modalEl.addClass("ledgr-modal");
     this.plugin = plugin;
     this.store = store;
     this.netWorth = netWorth;

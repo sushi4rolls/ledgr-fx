@@ -13,6 +13,7 @@ export class WrappedModal extends Modal {
 
   constructor(app: App, plugin: LedgrPlugin) {
     super(app);
+    this.modalEl.addClass("ledgr-modal");
     this.plugin = plugin;
     const currentMonth = parseInt(window.moment().format("MM"));
     this.selectedYear = currentMonth === 1

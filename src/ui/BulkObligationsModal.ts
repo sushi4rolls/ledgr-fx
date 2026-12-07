@@ -71,6 +71,7 @@ export class BulkObligationsModal extends Modal {
 
   constructor(app: App, plugin: LedgrPlugin, onComplete: () => void) {
     super(app);
+    this.modalEl.addClass("ledgr-modal");
     this.plugin = plugin;
     this.onComplete = onComplete;
     // Start with 1 blank row — user adds more via Tab or + Add row

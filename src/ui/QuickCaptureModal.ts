@@ -33,6 +33,7 @@ export class QuickCaptureModal extends Modal {
 
   constructor(app: App, settings: LedgrSettings, contextMonth?: string, initial?: QuickCaptureInitialState) {
     super(app);
+    this.modalEl.addClass("ledgr-modal");
     this.settings = settings;
     const today = window.moment().format("YYYY-MM");
     if (contextMonth && contextMonth < today) {

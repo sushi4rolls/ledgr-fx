@@ -16,6 +16,7 @@ export class BudgetRemainingModal extends Modal {
 
   constructor(app: App, plugin: LedgrPlugin, onDone: () => void) {
     super(app);
+    this.modalEl.addClass("ledgr-modal");
     this.plugin = plugin;
     this.onDone = onDone;
   }

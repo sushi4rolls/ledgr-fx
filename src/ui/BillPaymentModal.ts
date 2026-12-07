@@ -18,6 +18,7 @@ export class BillPaymentModal extends Modal {
 
   constructor(app: App, plugin: LedgrPlugin, bill: RecurringBill, onPaid: () => void) {
     super(app);
+    this.modalEl.addClass("ledgr-modal");
     this.plugin = plugin;
     this.bill = bill;
     this.date = window.moment().format("YYYY-MM-DD");

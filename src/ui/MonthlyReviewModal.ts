@@ -15,6 +15,7 @@ export class MonthlyReviewModal extends Modal {
 
   constructor(app: App, plugin: LedgrPlugin) {
     super(app);
+    this.modalEl.addClass("ledgr-modal");
     this.plugin = plugin;
     this.selectedMonth = window.moment().subtract(1, "month").format("YYYY-MM");
     this.outputFolder = `${plugin.settings.financeFolder}/reviews`;

@@ -25,6 +25,7 @@ export class EditTransactionModal extends Modal {
 
   constructor(app: App, plugin: LedgrPlugin, tx: Transaction, month: string, lineIndex: number, onSaved: () => void) {
     super(app);
+    this.modalEl.addClass("ledgr-modal");
     this.plugin = plugin;
     this.tx = tx;
     this.month = month;

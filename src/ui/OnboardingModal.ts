@@ -10,6 +10,7 @@ export class OnboardingModal extends Modal {
 
   constructor(app: App, plugin: LedgrPlugin) {
     super(app);
+    this.modalEl.addClass("ledgr-modal");
     this.plugin = plugin;
   }
 

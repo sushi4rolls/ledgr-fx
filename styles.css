@@ -14,7 +14,7 @@
 .ledgr-calendar,
 .ledgr-quick-capture,
 .ledgr-config-modal,
-.modal-content {
+.ledgr-modal .modal-content {
   --ledgr-accent:          #2C2C2C;
   --ledgr-accent-muted:    #5A5A5A;
   --ledgr-rule:            var(--color-base-30);
@@ -46,7 +46,7 @@
 .theme-dark .ledgr-calendar,
 .theme-dark .ledgr-quick-capture,
 .theme-dark .ledgr-config-modal,
-.theme-dark .modal-content {
+.theme-dark .ledgr-modal .modal-content {
   --ledgr-accent:         #C8BFA8;
   --ledgr-accent-muted:   #8A8070;
   --ledgr-rule:           var(--color-base-35);
@@ -66,7 +66,7 @@
 .ledgr-quick-capture .mod-cta,
 .ledgr-config-modal .mod-cta,
 .modal .ledgr-quick-capture .mod-cta,
-.modal button.mod-cta {
+.ledgr-modal button.mod-cta {
   background-color: var(--ledgr-accent);
   color: #fff;
   border-color: var(--ledgr-accent);
@@ -77,11 +77,11 @@
 .theme-dark .ledgr-dashboard .mod-cta,
 .theme-dark .ledgr-networth .mod-cta,
 .theme-dark .ledgr-calendar .mod-cta,
-.theme-dark .modal button.mod-cta {
+.theme-dark .ledgr-modal button.mod-cta {
   color: #1a1a1a;
 }
 
-.modal button.mod-cta:hover {
+.ledgr-modal button.mod-cta:hover {
   background-color: var(--ledgr-accent-muted);
   border-color: var(--ledgr-accent-muted);
 }
@@ -1139,7 +1139,7 @@ button.ledgr-del-confirm,
 .ledgr-standing,
 .ledgr-calendar,
 .ledgr-config-modal,
-.modal-content {
+.ledgr-modal .modal-content {
   /* Food & Drink  */ --ledgr-cat-1:  #7A6A55;
   /* Transport     */ --ledgr-cat-2:  #5C7068;
   /* Housing       */ --ledgr-cat-3:  #8A7560;
@@ -1160,7 +1160,7 @@ button.ledgr-del-confirm,
 .theme-dark .ledgr-dashboard,
 .theme-dark .ledgr-networth,
 .theme-dark .ledgr-config-modal,
-.theme-dark .modal-content {
+.theme-dark .ledgr-modal .modal-content {
   --ledgr-cat-1:  #A08B72;
   --ledgr-cat-2:  #7A9A8A;
   --ledgr-cat-3:  #B09878;
@@ -1900,7 +1900,7 @@ button.ledgr-del-confirm,
 .ledgr-edit-card input[type="checkbox"],
 .ledgr-networth input[type="checkbox"],
 .ledgr-composure-exclusion-row input[type="checkbox"],
-.modal-content input[type="checkbox"] {
+.ledgr-modal .modal-content input[type="checkbox"] {
   accent-color: var(--ledgr-accent);
 }
 
@@ -3845,9 +3845,9 @@ button.ledgr-del-confirm,
 
 @media (max-width: 500px) {
   /* Make every modal content area scrollable and keyboard-aware */
-  .modal-content,
+  .ledgr-modal .modal-content,
   .ledgr-quick-capture.modal-content,
-  .modal .modal-content {
+  .ledgr-modal .modal-content {
     max-height: 80dvh;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
@@ -3857,22 +3857,22 @@ button.ledgr-del-confirm,
 
   /* Pad the bottom so Save button is never flush against the keyboard edge */
   .ledgr-quick-capture,
-  .modal-content .ledgr-quick-capture {
+  .ledgr-modal .modal-content .ledgr-quick-capture {
     padding-bottom: 260px;
   }
 
   /* Prevent Setting labels from being squeezed (e.g. "A." in QuickCapture, "T.. a.." in GoalModal) */
   .ledgr-quick-capture .setting-item-info,
-  .modal-content .setting-item-info {
+  .ledgr-modal .modal-content .setting-item-info {
     min-width: 56px;
     flex-shrink: 0;
   }
 
   /* Prevent iOS auto-zoom (fires when input font-size < 16px).
      Triple selector gives specificity to beat Obsidian's own input overrides. */
-  .modal.mod-overlay .modal-content input,
-  .modal.mod-overlay .modal-content select,
-  .modal.mod-overlay .modal-content textarea {
+  .modal.ledgr-modal .modal-content input,
+  .modal.ledgr-modal .modal-content select,
+  .modal.ledgr-modal .modal-content textarea {
     font-size: 16px;
   }
 }
@@ -4438,7 +4438,7 @@ tr.pending-delete {
    ═══════════════════════════════════════════════════════════════════════ */
 
 .ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection, .ledgr-timeline,
-.ledgr-quick-capture, .ledgr-config-modal, .ledgr-bulk-obligations, .modal-content {
+.ledgr-quick-capture, .ledgr-config-modal, .ledgr-bulk-obligations, .ledgr-modal .modal-content {
   --ledgr-accent:          var(--text-normal);
   --ledgr-accent-muted:    var(--text-muted);
   --ledgr-rule:            var(--background-modifier-border);
@@ -4464,7 +4464,7 @@ tr.pending-delete {
   --ledgr-font-body:       14px;
 }
 .theme-dark :is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection, .ledgr-timeline,
-.ledgr-quick-capture, .ledgr-config-modal, .ledgr-bulk-obligations, .modal-content) {
+.ledgr-quick-capture, .ledgr-config-modal, .ledgr-bulk-obligations, .ledgr-modal .modal-content) {
   --ledgr-accent:          var(--text-normal);
   --ledgr-accent-muted:    var(--text-muted);
   --ledgr-rule:            var(--background-modifier-border);
@@ -4548,7 +4548,7 @@ tr.pending-delete {
   padding: 5px 12px;
 }
 .ledgr-budget-btn:hover { background: var(--background-modifier-hover); border-color: var(--background-modifier-border-hover); }
-.ledgr-log-btn.mod-cta, .modal button.mod-cta,
+.ledgr-log-btn.mod-cta, .ledgr-modal button.mod-cta,
 :is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection, .ledgr-timeline) .mod-cta {
   background: var(--text-normal) !important;
   border-color: var(--text-normal) !important;
@@ -4987,7 +4987,7 @@ tr.pending-delete {
   .ledgr-proj-options { flex-wrap: wrap; }
 }
 /* No italics anywhere in the plugin UI */
-:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection, .ledgr-timeline, .modal-content) [class*="ledgr-"] {
+:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection, .ledgr-timeline, .ledgr-modal .modal-content) [class*="ledgr-"] {
   font-style: normal !important;
 }
 .ledgr-card-subtitle { color: var(--text-faint); font-size: 12px; margin-top: 4px; }
@@ -5074,7 +5074,7 @@ tr.pending-delete {
 }
 
 /* ─── Form controls: consistent 32px height, no clipped select text ──── */
-:is(.modal-content, .ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection, .ledgr-timeline)
+:is(.ledgr-modal .modal-content, .ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection, .ledgr-timeline)
   :is(input.ledgr-inline-input, select.ledgr-inline-input, .ledgr-edit-card input, .ledgr-edit-card select) {
   height: 32px !important;
   min-height: 32px;
@@ -5083,11 +5083,11 @@ tr.pending-delete {
   font-size: 14px;
   border-radius: 8px !important;
 }
-:is(.modal-content, .ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection, .ledgr-timeline)
+:is(.ledgr-modal .modal-content, .ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection, .ledgr-timeline)
   :is(input.ledgr-inline-input, .ledgr-edit-card input) {
   padding: 0 10px !important;
 }
-:is(.modal-content, .ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection, .ledgr-timeline)
+:is(.ledgr-modal .modal-content, .ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection, .ledgr-timeline)
   :is(select.ledgr-inline-input, .ledgr-edit-card select) {
   padding: 0 28px 0 10px !important;
 }
@@ -5145,15 +5145,15 @@ tr.pending-delete {
 }
 
 /* Bill list row actions: quiet text buttons */
-.ledgr-config-modal table td .ledgr-budget-btn, .modal-content table td .ledgr-budget-btn {
+.ledgr-config-modal table td .ledgr-budget-btn, .ledgr-modal .modal-content table td .ledgr-budget-btn {
   background: transparent !important; border: none !important; box-shadow: none !important;
   padding: 4px 8px; color: var(--text-muted);
 }
-.modal-content table td .ledgr-budget-btn:hover { background: var(--background-modifier-hover) !important; color: var(--text-normal); }
-.modal-content table td :is(.ledgr-del-btn, .ledgr-remove-btn, .mod-warning) {
+.ledgr-modal .modal-content table td .ledgr-budget-btn:hover { background: var(--background-modifier-hover) !important; color: var(--text-normal); }
+.ledgr-modal .modal-content table td :is(.ledgr-del-btn, .ledgr-remove-btn, .mod-warning) {
   background: transparent !important; border: none !important; box-shadow: none !important; color: var(--ledgr-red) !important;
 }
-.modal-content table td { vertical-align: middle; }
+.ledgr-modal .modal-content table td { vertical-align: middle; }
 
 /* ─── Month plan v2 ────────────────────────────────────────────────────── */
 .ledgr-plan-grid-3 { grid-template-columns: repeat(3, 1fr); }

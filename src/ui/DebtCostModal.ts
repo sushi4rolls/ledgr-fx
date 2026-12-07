@@ -13,6 +13,7 @@ export class DebtCostModal extends Modal {
 
   constructor(app: App, plugin: LedgrPlugin, account: Account) {
     super(app);
+    this.modalEl.addClass("ledgr-modal");
     this.plugin = plugin;
     this.account = account;
   }

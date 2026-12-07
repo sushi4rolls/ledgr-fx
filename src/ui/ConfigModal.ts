@@ -15,6 +15,7 @@ export class ConfigModal extends Modal {
 
   constructor(app: App, plugin: LedgrPlugin) {
     super(app);
+    this.modalEl.addClass("ledgr-modal");
     this.plugin = plugin;
   }
 
@@ -584,6 +585,7 @@ class ConfirmRenameModal extends Modal {
 
   constructor(app: App, summary: string, resolve: (confirmed: boolean) => void) {
     super(app);
+    this.modalEl.addClass("ledgr-modal");
     this.summary = summary;
     this.resolve = resolve;
   }

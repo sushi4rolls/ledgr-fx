@@ -39,11 +39,6 @@ export default class LedgrPlugin extends Plugin {
       void this.openDashboard();
     });
 
-    // Show onboarding on first run
-    if (this.settings.firstRun) {
-      window.setTimeout(() => new OnboardingModal(this.app, this).open(), 500);
-    }
-
     // Auto-append to daily note when enabled
     this.registerEvent(
       (this.app.workspace as Events).on("ledgr:transaction-saved", async () => {
@@ -69,10 +64,21 @@ export default class LedgrPlugin extends Plugin {
       callback: () => { void this.updateExchangeRates(true); },
     });
     this.app.workspace.onLayoutReady(() => {
+      // Onboarding only for a genuinely new vault. On mobile (iCloud/Sync) the
+      // plugin's data.json may not have arrived yet, so `firstRun` alone would
+      // pop the modal over the restored note at every fresh start.
+      const hasFinanceFolder = !!this.app.vault.getAbstractFileByPath(this.settings.financeFolder);
+      if (this.settings.firstRun && !hasFinanceFolder && !Platform.isMobile) {
+        window.setTimeout(() => new OnboardingModal(this.app, this).open(), 500);
+      }
       // Create the finance folder up front so the first save of anything works
       void ensureFolder(this.app, this.settings.financeFolder).catch(() => { /* ignore */ });
       if (this.settings.autoFetchRates && ratesAreStale(this.settings)) {
-        void this.updateExchangeRates(false);
+        // Mobile: let Obsidian finish restoring the workspace and the vault
+        // finish syncing before we read data files and rewrite data.json.
+        const delay = Platform.isMobile ? 15000 : 0;
+        const t = window.setTimeout(() => { void this.updateExchangeRates(false); }, delay);
+        this.register(() => window.clearTimeout(t));
       }
     });
 
@@ -89,7 +95,6 @@ export default class LedgrPlugin extends Plugin {
       name: "Open dashboard",
       callback: () => { void this.openDashboard(); },
     });
-
     this.addCommand({
       id: "open-networth",
       name: "Open net worth",
@@ -264,8 +269,10 @@ export default class LedgrPlugin extends Plugin {
     try {
       const res = await refreshExchangeRates(this.app, this.settings);
       await this.saveSettings();
+      // Only settings changed — NOT a transaction. Triggering
+      // "ledgr:transaction-saved" here also fired the daily-note append on
+      // every startup refresh and re-rendered every open view twice.
       this.app.workspace.trigger("ledgr:settings-changed");
-      this.app.workspace.trigger("ledgr:transaction-saved");
       if (verbose) {
         const extra = res.unsupported.length > 0
           ? ` Not available, enter manually: ${res.unsupported.join(", ")}.`

@@ -15,6 +15,7 @@ export class TemplatesModal extends Modal {
 
   constructor(app: App, plugin: LedgrPlugin) {
     super(app);
+    this.modalEl.addClass("ledgr-modal");
     this.plugin = plugin;
     this.selectedMonth = window.moment().format("YYYY-MM");
   }

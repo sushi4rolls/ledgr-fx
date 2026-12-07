@@ -16,6 +16,7 @@ export class LiabilityPaymentModal extends Modal {
 
   constructor(app: App, plugin: LedgrPlugin, account: Account, onPaid: () => void) {
     super(app);
+    this.modalEl.addClass("ledgr-modal");
     this.plugin = plugin;
     this.account = account;
     this.date = window.moment().format("YYYY-MM-DD");
