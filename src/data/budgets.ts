@@ -1,4 +1,5 @@
 import { App, TFile, normalizePath } from "obsidian";
+import { ensureParentFolder } from "./vaultIO";
 import { LedgrSettings } from "../settings";
 
 // Budget amounts are always stored in the base currency at time of save
@@ -32,6 +33,7 @@ export async function saveBudgets(app: App, settings: LedgrSettings, budgets: Bu
   if (file instanceof TFile) {
     await app.vault.modify(file, content);
   } else {
+    await ensureParentFolder(app, filePath);
     await app.vault.create(filePath, content);
   }
 }

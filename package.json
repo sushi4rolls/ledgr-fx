@@ -1,6 +1,6 @@
 {
   "name": "ledgr-fx",
-  "version": "0.3.9-fx.5",
+  "version": "0.3.9-fx.6",
   "description": "Multi-currency personal finance for Obsidian. Track spending, budgets, net worth, and international transfers \u2014 all in your vault.",
   "main": "main.js",
   "scripts": {

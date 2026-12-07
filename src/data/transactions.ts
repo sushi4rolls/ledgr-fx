@@ -1,4 +1,5 @@
 import { App, Notice, TFile, normalizePath } from "obsidian";
+import { ensureParentFolder } from "./vaultIO";
 import { LedgrSettings } from "../settings";
 
 export type CashFlowStream = "ocf" | "icf" | "fcf";
@@ -48,6 +49,7 @@ export async function saveTransaction(app: App, settings: LedgrSettings, tx: Tra
       "|------|------|--------|----------|----------|-------------|------|--------|",
       entry,
     ].join("\n");
+    await ensureParentFolder(app, filePath);
     await app.vault.create(filePath, header);
   }
 

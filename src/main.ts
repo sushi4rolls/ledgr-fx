@@ -1,5 +1,6 @@
 import { App, Events, Notice, Plugin, Platform } from "obsidian";
 import { refreshExchangeRates, ratesAreStale } from "./data/fxRates";
+import { ensureFolder } from "./data/vaultIO";
 import { formatCurrency } from "./constants/currencies";
 
 interface DailyNotesPluginInstance {
@@ -66,6 +67,8 @@ export default class LedgrPlugin extends Plugin {
       callback: () => { void this.updateExchangeRates(true); },
     });
     this.app.workspace.onLayoutReady(() => {
+      // Create the finance folder up front so the first save of anything works
+      void ensureFolder(this.app, this.settings.financeFolder).catch(() => { /* ignore */ });
       if (this.settings.autoFetchRates && ratesAreStale(this.settings)) {
         void this.updateExchangeRates(false);
       }

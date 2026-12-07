@@ -1,4 +1,5 @@
 import { App, TFile, normalizePath } from "obsidian";
+import { ensureParentFolder } from "./vaultIO";
 import { LedgrSettings } from "../settings";
 import { CATEGORIES, INCOME_CATEGORIES } from "../constants/categories";
 
@@ -34,6 +35,7 @@ export async function saveCategories(app: App, settings: LedgrSettings, store: C
   if (file instanceof TFile) {
     await app.vault.modify(file, content);
   } else {
+    await ensureParentFolder(app, filePath);
     await app.vault.create(filePath, content);
   }
 }

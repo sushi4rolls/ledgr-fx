@@ -1,4 +1,5 @@
 import { App, Modal, Setting, Notice, TFile, normalizePath } from "obsidian";
+import { ensureParentFolder } from "../data/vaultIO";
 import LedgrPlugin from "../main";
 import { readMonthTransactions, summarize, convertToBase, toBaseOrZero } from "../data/reader";
 import { loadBudgets } from "../data/budgets";
@@ -202,6 +203,7 @@ export class MonthlyReviewModal extends Modal {
     if (existing instanceof TFile) {
       await this.app.vault.modify(existing, content);
     } else {
+      await ensureParentFolder(this.app, filePath);
       await this.app.vault.create(filePath, content);
     }
 

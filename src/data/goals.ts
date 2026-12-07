@@ -1,4 +1,5 @@
 import { App, TFile, normalizePath } from "obsidian";
+import { ensureParentFolder } from "./vaultIO";
 import { LedgrSettings } from "../settings";
 
 export interface Goal {
@@ -36,6 +37,7 @@ export async function saveGoals(app: App, settings: LedgrSettings, store: GoalSt
   if (file instanceof TFile) {
     await app.vault.modify(file, content);
   } else {
+    await ensureParentFolder(app, filePath);
     await app.vault.create(filePath, content);
   }
 }
