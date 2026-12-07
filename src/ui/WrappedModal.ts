@@ -1,7 +1,6 @@
 import { App, Modal, Setting, Notice, TFile, normalizePath } from "obsidian";
 import LedgrPlugin from "../main";
 import { readAllTransactions, summarize, toBaseOrZero } from "../data/reader";
-import { loadRemittances } from "../data/remittances";
 import { loadNetWorth, Account } from "../data/networth";
 import { loadGoals } from "../data/goals";
 import { formatCurrency } from "../constants/currencies";
@@ -90,8 +89,6 @@ export class WrappedModal extends Modal {
     }));
 
     const yearSummary = summarize(allTxs, base, rates);
-    const remitStore = await loadRemittances(this.app, this.plugin.settings);
-    const yearTransfers = remitStore.remittances.filter((r) => r.date.startsWith(this.selectedYear));
     const netWorthData = await loadNetWorth(this.app, this.plugin.settings);
     const goalsStore = await loadGoals(this.app, this.plugin.settings);
 
@@ -137,9 +134,6 @@ export class WrappedModal extends Modal {
     lines.push(`| Total Expenses | ${fmt(yearSummary.totalExpenses)} |`);
     lines.push(`| **Net Period Result** | **${fmt(yearSummary.net)}** |`);
     lines.push(`| Annual Savings Rate (${yearSummary.savingsRateIsOCFBasis ? "operating income" : "all income"}) | **${yearSummary.savingsRate}%** |`);
-    if (yearTransfers.length > 0) {
-      lines.push(`| Transfers Sent | ${fmt(yearTransfers.reduce((s, r) => s + r.amountJPY, 0))} |`);
-    }
     lines.push(``, `---`, ``);
 
     // Top categories
@@ -180,20 +174,6 @@ export class WrappedModal extends Modal {
       lines.push(`| ${window.moment(m.month).format("MMM")} | ${fmt(m.totalIncome)} | ${fmt(m.totalExpenses)} | ${fmt(m.net)} | ${m.savingsRate}% |`);
     });
     lines.push(``, `---`, ``);
-
-    // Transfers
-    if (yearTransfers.length > 0) {
-      const totalSent = yearTransfers.reduce((s, r) => s + r.amountJPY, 0);
-      const totalFees = yearTransfers.reduce((s, r) => s + r.feeJPY, 0);
-      const avgRate = yearTransfers.reduce((s, r) => s + r.rateAtSend, 0) / yearTransfers.length;
-      lines.push(`## Transfers`, ``, `| | Amount |`, `|---|---:|`);
-      lines.push(`| Total sent | ${fmt(totalSent)} |`);
-      lines.push(`| Avg rate | ${avgRate.toFixed(4)} |`);
-      lines.push(`| Total fees paid | ${fmt(totalFees)} |`);
-      lines.push(`| Number of transfers | ${yearTransfers.length} |`);
-      lines.push(``, `> You sent **${fmt(totalSent)}** across ${yearTransfers.length} transfers this year.`);
-      lines.push(``, `---`, ``);
-    }
 
     // Goals
     if (goalsStore.goals.length > 0) {

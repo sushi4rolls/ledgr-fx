@@ -89,17 +89,5 @@ export class LedgrSettingTab extends PluginSettingTab {
             await this.plugin.saveSettings();
           })
       );
-
-    new Setting(containerEl).setName("Transfer Tracker").setHeading();
-
-    new Setting(containerEl)
-      .setName("Enable transfer tracker")
-      .setDesc("Track international money transfers with fees and exchange rates")
-      .addToggle((t) =>
-        t.setValue(this.plugin.settings.enableTransferTracker).onChange(async (v) => {
-          this.plugin.settings.enableTransferTracker = v;
-          await this.plugin.saveSettings();
-        })
-      );
   }
 }

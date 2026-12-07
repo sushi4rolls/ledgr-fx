@@ -13,7 +13,6 @@ import { QuickCaptureModal } from "./ui/QuickCaptureModal";
 import { DashboardView, DASHBOARD_VIEW_TYPE } from "./ui/DashboardView";
 import { NetWorthView, NETWORTH_VIEW_TYPE } from "./ui/NetWorthView";
 import { ConfigModal } from "./ui/ConfigModal";
-import { RemittanceModal } from "./ui/RemittanceModal";
 import { OnboardingModal } from "./ui/OnboardingModal";
 import { StatementsView, STATEMENTS_VIEW_TYPE } from "./ui/StatementsView";
 import { StandingView, STANDING_VIEW_TYPE } from "./ui/StandingView";
@@ -96,12 +95,6 @@ export default class LedgrPlugin extends Plugin {
       id: "open-config",
       name: "Settings (exchange rates & categories)",
       callback: () => { new ConfigModal(this.app, this).open(); },
-    });
-
-    this.addCommand({
-      id: "log-transfer",
-      name: "Log transfer",
-      callback: () => { new RemittanceModal(this.app, this).open(); },
     });
 
     this.addCommand({
@@ -252,12 +245,6 @@ export default class LedgrPlugin extends Plugin {
     }
 
     // Migrate old field names
-    if (saved.lastUsedRemittanceService && !saved.lastUsedTransferService) {
-      saved.lastUsedTransferService = saved.lastUsedRemittanceService;
-    }
-    if (saved.remittanceServiceFees && !saved.transferServiceFees) {
-      saved.transferServiceFees = saved.remittanceServiceFees;
-    }
 
     this.settings = Object.assign({}, DEFAULT_SETTINGS, saved);
   }

@@ -13,9 +13,6 @@ export interface LedgrSettings {
   secondaryCurrencies: Currency[]; // shown in toggle, max 2
   exchangeRates: ExchangeRates;
   financeFolder: string;
-  enableTransferTracker: boolean;
-  lastUsedTransferService: string;
-  transferServiceFees: Record<string, number>;
   firstRun: boolean;
   appendToDailyNote: boolean;
   dailyNotePath: string; // folder path for daily notes
@@ -47,14 +44,6 @@ export const DEFAULT_SETTINGS: LedgrSettings = {
     updatedAt: "",
   },
   financeFolder: "Private/Finance",
-  enableTransferTracker: false, // opt-in, not default
-  lastUsedTransferService: "Wise",
-  transferServiceFees: {
-    "Wise": 0,
-    "Revolut": 0,
-    "Bank Transfer": 0,
-    "Other": 0,
-  },
   firstRun: true,
   appendToDailyNote: false,
   dailyNotePath: "",

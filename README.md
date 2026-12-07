@@ -41,10 +41,6 @@ Multi-currency personal finance tracker that lives entirely inside your Obsidian
 - **Monthly review** — generate a Markdown note summarizing any past month
 - **Ledgr Wrapped** — annual year-in-review note
 
-### Transfer Tracker (opt-in)
-- Log international money transfers with fee, exchange rate, and received amount
-- Dashboard widget with monthly and YTD totals, lifetime sent, history with period filter
-
 ### Calendar
 - Monthly calendar grid — transaction amounts per day (red = spend, green = income)
 - Bill due markers (○) and debt payment markers (★) — different symbols for different obligation types
@@ -96,7 +92,6 @@ All data is stored as plain files in your vault under a configurable folder (def
 - **Net worth** — `networth.json` (accounts, brokerages, liabilities)
 - **Goals** — `goals.json`
 - **Bills** — `ledgr-bills.json` (recurring subscriptions and utilities)
-- **Transfers** — `remittances.json` (if transfer tracker is enabled)
 
 No external services are contacted. No data ever leaves your device.
 
@@ -112,7 +107,6 @@ Open **Settings → Ledgr** (⚙ gear icon on the Dashboard) or tap the gear in 
 | Base currency | Your primary currency (JPY, USD, EUR, PHP, etc.) |
 | Secondary currencies | Additional currencies for display toggles |
 | Exchange rates | Manual rates — update as needed; staleness indicator on dashboard |
-| Enable transfer tracker | Opt-in module for international transfers |
 | Append to daily note | Auto-append spending summary when a daily note is opened |
 
 Exchange rates use the format `BASE_QUOTE` — e.g. `JPY_PHP` means 1 JPY = X PHP.
@@ -143,18 +137,6 @@ Bills appear in the Scheduled This Month section and Calendar. When a bill is du
 
 ---
 
-## Transfer Tracker
-
-Enable in settings. Log any international transfer with:
-
-- Amount sent and received
-- Service (Wise, Revolut, Bank Transfer, or custom)
-- Fee and exchange rate at time of transfer
-
-Dashboard shows monthly/YTD totals alongside regular spending. Full history with month/year/all-time filter.
-
----
-
 ## Dataview Compatibility
 
 Transactions are written with Dataview inline fields so they can be queried directly.
@@ -179,7 +161,6 @@ Fields per transaction: `date`, `type`, `amount`, `currency`, `category`, `subca
   budgets.json           # Category limits
   networth.json          # Accounts, brokerages, liabilities, goals
   goals.json             # Savings goals
-  remittances.json       # Transfer history (if enabled)
   ledgr-bills.json       # Recurring bills (subscriptions, utilities)
   ledgr-templates.json   # Recurring transaction templates
   ledgr-bearing.json     # Bearing score history (per-pillar, monthly)

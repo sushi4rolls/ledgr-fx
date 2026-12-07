@@ -5,10 +5,8 @@ import { Currency } from "../settings";
 import { QuickCaptureModal } from "./QuickCaptureModal";
 import { BudgetModal } from "./BudgetModal";
 import { ConfigModal } from "./ConfigModal";
-import { RemittanceModal } from "./RemittanceModal";
 import { loadBudgets } from "../data/budgets";
 import { convertToBase, toBaseOrZero } from "../data/reader";
-import { loadRemittances, getRemittanceSummary, RemittanceStore, Remittance } from "../data/remittances";
 import { BudgetConfig } from "../data/budgets";
 import { getCategoryType } from "../constants/categories";
 import { formatCurrency } from "../constants/currencies";
@@ -90,8 +88,6 @@ export class DashboardView extends ItemView {
     const summary = summarize(transactions, this.viewCurrency, this.plugin.settings.exchangeRates);
     const prevSummary = summarize(prevTransactions, this.viewCurrency, this.plugin.settings.exchangeRates);
     const budgetConfig = await loadBudgets(this.app, this.plugin.settings);
-    const remittanceStore = await loadRemittances(this.app, this.plugin.settings);
-    const remitSummary = getRemittanceSummary(remittanceStore, this.currentMonth);
 
     const fmt = (n: number) => formatCurrency(n, this.viewCurrency);
     const isCurrentMonth = this.currentMonth >= window.moment().format("YYYY-MM");
@@ -140,10 +136,6 @@ export class DashboardView extends ItemView {
     const btnRow = row1.createDiv("ledgr-btn-row");
     const logBtn = btnRow.createEl("button", { text: "+ Add", cls: "ledgr-log-btn mod-cta" });
     logBtn.onclick = () => new QuickCaptureModal(this.app, this.plugin.settings, this.currentMonth).open();
-    if (this.plugin.settings.enableTransferTracker) {
-      const remitBtn = btnRow.createEl("button", { text: "Transfer", cls: "ledgr-budget-btn" });
-      remitBtn.onclick = () => new RemittanceModal(this.app, this.plugin).open();
-    }
     const budgetBtn = btnRow.createEl("button", { text: "Budgets", cls: "ledgr-budget-btn" });
     budgetBtn.onclick = () => new BudgetModal(this.app, this.plugin).open();
     const billsBtn = btnRow.createEl("button", { text: "Bills", cls: "ledgr-budget-btn" });
@@ -207,7 +199,7 @@ export class DashboardView extends ItemView {
     }
 
     // First-run / empty state — also remove rate banner if no data yet
-    if (transactions.length === 0 && prevTransactions.length === 0 && remittanceStore.remittances.length === 0) {
+    if (transactions.length === 0 && prevTransactions.length === 0) {
       contentEl.querySelector(".ledgr-rate-banner")?.remove();
 
       // Check if user has bills/liabilities set up (obligations-first onboarding path)
@@ -249,17 +241,15 @@ export class DashboardView extends ItemView {
     }
 
     // Summary row: cards + gauge side by side
-    const hasRemittances = summary.totalRemittances > 0 && this.plugin.settings.enableTransferTracker;
     const summaryRow = contentEl.createDiv("ledgr-summary-row");
 
-    const cards = summaryRow.createDiv(`ledgr-cards${hasRemittances ? " ledgr-cards-4" : ""}`);
+    const cards = summaryRow.createDiv("ledgr-cards");
 
     // Card order: Income → Expenses → Net Cash Flow (natural accounting read order)
     this.createCard(cards, "Income", fmt(summary.totalIncome), "ledgr-income",
       prevSummary.totalIncome > 0 ? this.trend(summary.totalIncome, prevSummary.totalIncome) : null);
     this.createCard(cards, "Expenses", fmt(summary.totalExpenses), "ledgr-expense",
-      prevSummary.totalExpenses > 0 ? this.trend(summary.totalExpenses, prevSummary.totalExpenses, true) : null,
-      hasRemittances ? `incl. ${fmt(summary.totalRemittances)} sent home` : undefined);
+      prevSummary.totalExpenses > 0 ? this.trend(summary.totalExpenses, prevSummary.totalExpenses, true) : null);
 
     // Net Cash Flow — neutral colour when income not yet logged (incomplete data, not overspend)
     const netCls = summary.totalIncome === 0 && summary.totalExpenses > 0
@@ -406,10 +396,6 @@ export class DashboardView extends ItemView {
       this.renderStandingNudge(contentEl);
     }
 
-    // Transfer widget — at bottom
-    if (this.plugin.settings.enableTransferTracker && remittanceStore.remittances.length > 0) {
-      this.renderRemittanceWidget(contentEl, remitSummary, remittanceStore);
-    }
     } finally {
       this.isRendering = false;
     }
@@ -532,126 +518,6 @@ export class DashboardView extends ItemView {
       delBtn.title = "Delete transaction";
       delBtn.onclick = () => this.handleDelete(delBtn, tr, this.currentMonth, actualIndex);
     });
-  }
-
-  renderRemittanceWidget(parent: HTMLElement, remitSummary: ReturnType<typeof getRemittanceSummary>, store: RemittanceStore) {
-    const base = this.plugin.settings.baseCurrency;
-    const sec = this.plugin.settings.secondaryCurrencies[0] ?? "";
-    const widget = parent.createDiv("ledgr-remit-widget");
-    const header = widget.createDiv("ledgr-remit-widget-header");
-    header.createSpan({ text: "Transfers", cls: "ledgr-remit-widget-title" });
-    const rightGroup = header.createDiv("ledgr-remit-widget-actions");
-    const addBtn = rightGroup.createEl("button", { text: "+ Log Transfer", cls: "ledgr-budget-btn ledgr-remit-add" });
-    addBtn.onclick = () => new RemittanceModal(this.app, this.plugin).open();
-
-    const stats = widget.createDiv("ledgr-remit-stats");
-    this.createRemitStat(stats, "This month", `${base} ${remitSummary.monthTotal.toLocaleString()}`, sec ? `${remitSummary.monthPHP.toLocaleString()} ${sec}` : "");
-    this.createRemitStat(stats, "Fees this month", `${base} ${remitSummary.monthFees.toLocaleString()}`, "");
-    this.createRemitStat(stats, "This year", `${base} ${remitSummary.yearTotal.toLocaleString()}`, sec ? `${remitSummary.yearPHP.toLocaleString()} ${sec}` : "");
-    this.createRemitStat(stats, "Total ever sent", "", sec ? `${remitSummary.lifetimePHP.toLocaleString()} ${sec}` : `${base} ${remitSummary.lifetimeJPY.toLocaleString()}`, true);
-
-    // History toggle
-    const historyWrap = widget.createDiv("ledgr-remit-history-wrap");
-    let historyOpen = false;
-    const toggleLink = historyWrap.createEl("a", {
-      text: `Show history (${store.remittances.length})`,
-      cls: "ledgr-remit-history-toggle",
-    });
-    const historyContent = historyWrap.createDiv("ledgr-remit-history-content");
-    historyContent.addClass("ledgr-hidden");
-
-    toggleLink.onclick = () => {
-      historyOpen = !historyOpen;
-      historyContent.toggleClass("ledgr-hidden", !historyOpen);
-      toggleLink.textContent = historyOpen
-        ? "Hide history"
-        : `Show history (${store.remittances.length})`;
-      if (historyOpen) this.renderTransferHistory(historyContent, store.remittances);
-    };
-  }
-
-  renderTransferHistory(parent: HTMLElement, remittances: Remittance[]) {
-    parent.empty();
-    const base = this.plugin.settings.baseCurrency;
-    const sec = this.plugin.settings.secondaryCurrencies[0] ?? "";
-
-    // Period filter tabs
-    const tabRow = parent.createDiv("ledgr-opex-tabs");
-    let period: "month" | "year" | "all" = "all";
-    const currentMonth = window.moment().format("YYYY-MM");
-    const currentYear = window.moment().format("YYYY");
-
-    const filterRemittances = () => {
-      if (period === "month") return remittances.filter((r) => r.date.startsWith(currentMonth));
-      if (period === "year") return remittances.filter((r) => r.date.startsWith(currentYear));
-      return remittances;
-    };
-
-    const renderTable = () => {
-      const existing = parent.querySelector(".ledgr-remit-history-table-wrap");
-      if (existing) existing.remove();
-
-      const filtered = filterRemittances().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 50);
-      const wrap = parent.createDiv("ledgr-remit-history-table-wrap");
-
-      if (filtered.length === 0) {
-        wrap.createEl("p", { text: "No transfers for this period.", cls: "ledgr-empty-state" });
-        return;
-      }
-
-      const table = wrap.createEl("table", { cls: "ledgr-tx-table ledgr-remit-history-table" });
-      const thead = table.createEl("thead");
-      const hrow = thead.createEl("tr");
-      ["Date", "Service", `Sent (${base})`, sec ? `Received (${sec})` : "Received", "Fee", "Note"].forEach((h) =>
-        hrow.createEl("th", { text: h })
-      );
-      const tbody = table.createEl("tbody");
-
-      filtered.forEach((r) => {
-        const tr = tbody.createEl("tr");
-        const dateTd = tr.createEl("td");
-        dateTd.createDiv({ text: r.date });
-        dateTd.createDiv({ text: `@ ${r.rateAtSend.toFixed(4)}`, cls: "ledgr-remit-row-rate" });
-        tr.createEl("td", { text: r.service });
-        tr.createEl("td", { text: r.amountJPY.toLocaleString(), cls: "ledgr-stmt-amt" });
-        tr.createEl("td", { text: r.amountPHP > 0 ? r.amountPHP.toLocaleString() : "—", cls: "ledgr-remit-received" });
-        tr.createEl("td", { text: r.feeJPY > 0 ? r.feeJPY.toLocaleString() : "—", cls: "ledgr-stmt-amt ledgr-text-faint" });
-        tr.createEl("td", { text: r.note || "—", cls: "ledgr-note-col" });
-      });
-
-      // Footer
-      const footer = wrap.createDiv("ledgr-remit-history-footer");
-      const totalSent = filtered.reduce((s, r) => s + r.amountJPY, 0);
-      const totalReceived = filtered.reduce((s, r) => s + r.amountPHP, 0);
-      const sentSpan = footer.createSpan();
-      sentSpan.appendText(`${filtered.length} transfers · `);
-      sentSpan.createSpan({ text: `${base} ${totalSent.toLocaleString()}`, cls: "ledgr-remit-history-footer-val" });
-      sentSpan.appendText(" sent");
-      if (totalReceived > 0 && sec) {
-        const recvSpan = footer.createSpan();
-        recvSpan.createSpan({ text: `${totalReceived.toLocaleString()} ${sec}`, cls: "ledgr-remit-history-footer-val" });
-        recvSpan.appendText(" received");
-      }
-
-      if (remittances.length > 50) {
-        wrap.createEl("p", { text: `Showing 50 of ${remittances.length} transfers`, cls: "ledgr-empty-state" });
-      }
-    };
-
-    [{ key: "month", label: "This Month" }, { key: "year", label: "This Year" }, { key: "all", label: "All Time" }].forEach(({ key, label }) => {
-      const btn = tabRow.createEl("button", {
-        text: label,
-        cls: `ledgr-opex-tab ${period === key ? "active" : ""}`,
-      });
-      btn.onclick = () => {
-        period = key as "month" | "year" | "all";
-        tabRow.querySelectorAll(".ledgr-opex-tab").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        renderTable();
-      };
-    });
-
-    renderTable();
   }
 
   async renderUpcomingPaymentsBanner(parent: HTMLElement) {
@@ -1194,13 +1060,6 @@ export class DashboardView extends ItemView {
     };
   }
 
-  createRemitStat(parent: HTMLElement, label: string, jpy: string, php: string, highlight = false) {
-    const stat = parent.createDiv(`ledgr-remit-stat${highlight ? " ledgr-remit-lifetime" : ""}`);
-    stat.createDiv({ text: label, cls: "ledgr-remit-stat-label" });
-    if (jpy) stat.createDiv({ text: jpy, cls: "ledgr-remit-stat-jpy" });
-    if (php) stat.createDiv({ text: php, cls: "ledgr-remit-stat-php" });
-  }
-
   renderOpexCapex(parent: HTMLElement, summary: ReturnType<typeof summarize>, budgetConfig: BudgetConfig) {
     const section = parent.createDiv("ledgr-section");
     const spendHdr = section.createDiv("ledgr-section-header");
@@ -1468,10 +1327,7 @@ export class DashboardView extends ItemView {
     const cta = state.createEl("button", { text: "+ Add your first transaction", cls: "ledgr-log-btn mod-cta ledgr-first-run-cta" });
     cta.onclick = () => new QuickCaptureModal(this.app, this.plugin.settings, this.currentMonth).open();
 
-    if (this.plugin.settings.enableTransferTracker) {
-      const remitCta = state.createEl("button", { text: "Log a transfer", cls: "ledgr-budget-btn ledgr-first-run-remit" });
-      remitCta.onclick = () => new RemittanceModal(this.app, this.plugin).open();
-    } else {
+    {
       const nwCta = state.createEl("button", { text: "Set up Net Worth", cls: "ledgr-budget-btn ledgr-first-run-remit" });
       nwCta.onclick = () => void this.plugin.openView("ledgr-networth");
     }

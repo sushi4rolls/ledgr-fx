@@ -179,19 +179,6 @@ export class ConfigModal extends Modal {
         })();
       })
     );
-
-    // Transfer tracker toggle
-    parent.createEl("h3", { text: "Transfer Tracker" });
-    new Setting(parent)
-      .setName("Enable transfer tracker")
-      .setDesc("Track international money transfers — fees, exchange rates, and amounts received")
-      .addToggle((t) =>
-        t.setValue(settings.enableTransferTracker).onChange(async (v) => {
-          this.plugin.settings.enableTransferTracker = v;
-          await this.plugin.saveSettings();
-          this.app.workspace.trigger("ledgr:transaction-saved"); this.app.workspace.trigger("ledgr:settings-changed");
-        })
-      );
   }
 
   // Snapshot of category names before editing — taken once when the tab first loads, not on re-render

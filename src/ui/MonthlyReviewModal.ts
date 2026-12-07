@@ -2,7 +2,6 @@ import { App, Modal, Setting, Notice, TFile, normalizePath } from "obsidian";
 import LedgrPlugin from "../main";
 import { readMonthTransactions, summarize, convertToBase, toBaseOrZero } from "../data/reader";
 import { loadBudgets } from "../data/budgets";
-import { loadRemittances } from "../data/remittances";
 import { loadGoals } from "../data/goals";
 import { loadNetWorth, Account } from "../data/networth";
 import { formatCurrency } from "../constants/currencies";
@@ -86,11 +85,10 @@ export class MonthlyReviewModal extends Modal {
     }
 
     const prevMonth = window.moment(this.selectedMonth).subtract(1, "month").format("YYYY-MM");
-    const [transactions, prevTxs, budgets, remitStore, goalsStore, netWorth] = await Promise.all([
+    const [transactions, prevTxs, budgets, goalsStore, netWorth] = await Promise.all([
       readMonthTransactions(this.app, this.plugin.settings, this.selectedMonth),
       readMonthTransactions(this.app, this.plugin.settings, prevMonth),
       loadBudgets(this.app, this.plugin.settings),
-      loadRemittances(this.app, this.plugin.settings),
       loadGoals(this.app, this.plugin.settings),
       loadNetWorth(this.app, this.plugin.settings),
     ]);
@@ -145,19 +143,6 @@ export class MonthlyReviewModal extends Modal {
     }
 
     lines.push(``, `---`, ``);
-
-    // Transfers
-    const monthTransfers = remitStore.remittances.filter((r) => r.date.startsWith(this.selectedMonth));
-    if (monthTransfers.length > 0) {
-      lines.push(`## Transfers`, ``, `| Date | Service | Sent | Received | Rate |`, `|---|---|---:|---:|---|`);
-      monthTransfers.forEach((r) => {
-        lines.push(`| ${r.date} | ${r.service} | ${base} ${r.amountJPY.toLocaleString()} | ${r.amountPHP.toLocaleString()} | ${r.rateAtSend} |`);
-      });
-      const totalSent = monthTransfers.reduce((s, r) => s + r.amountJPY, 0);
-      const totalFees = monthTransfers.reduce((s, r) => s + r.feeJPY, 0);
-      lines.push(``, `**Total sent:** ${base} ${totalSent.toLocaleString()} · **Fees:** ${base} ${totalFees.toLocaleString()}`);
-      lines.push(``, `---`, ``);
-    }
 
     // Notable transactions (top 5)
     const notable = [...transactions].filter((t) => t.type === "expense")
