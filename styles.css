@@ -5336,3 +5336,21 @@ button.ledgr-budget-btn:not(.mod-cta) { color: var(--text-normal) !important; }
   .ledgr-recurring-item { grid-template-columns: minmax(0, 1fr) auto; }
   .ledgr-recurring-item-sub { display: none; }
 }
+
+/* ─── Activity card (Upcoming + Logged) ────────────────────────────────── */
+.ledgr-activity-subhead {
+  display: flex; justify-content: space-between; align-items: baseline;
+  margin: 12px 0 2px; padding-top: 0;
+}
+.ledgr-activity-card .ledgr-card-head + .ledgr-activity-subhead { margin-top: 6px; }
+.ledgr-activity-subtitle { font-size: 11px; font-weight: 600; color: var(--text-faint); }
+.ledgr-activity-card .ledgr-upcoming-list + .ledgr-activity-subhead,
+.ledgr-activity-card .ledgr-activity-empty + .ledgr-activity-subhead {
+  margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--background-modifier-border);
+}
+.ledgr-activity-empty { padding: 6px 0; }
+.ledgr-list-date.is-urgent { color: var(--ledgr-red); font-weight: 600; }
+.ledgr-list-date.is-soon { color: #d98a1c; font-weight: 600; }
+.ledgr-upcoming-actions { opacity: 1 !important; min-width: 56px; justify-content: flex-end; }
+.ledgr-activity-card .ledgr-tx-list .ledgr-list-actions { min-width: 56px; justify-content: flex-end; }
+.ledgr-activity-card .ledgr-list-actions { width: 64px; min-width: 64px; justify-content: flex-end; }

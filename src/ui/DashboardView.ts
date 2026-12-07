@@ -347,13 +347,13 @@ export class DashboardView extends ItemView {
     } catch { /* no networth data */ }
     } // end !planShown
 
-    // Urgency banner — overdue/due-soon alert (before transactions so it's always visible)
+    // Ledgr FX: live month → one "Activity" card (upcoming + logged). Replaces the
+    // separate Upcoming payments banner, Transactions and Scheduled-this-month blocks.
     if (this.isLiveMonth) {
-      await this.renderUpcomingPaymentsBanner(contentEl);
+      await this.renderActivity(contentEl, transactions);
+    } else {
+      this.renderTransactionSection(contentEl, transactions);
     }
-
-    // ── Recent Transactions — immediately after cards and urgency alert ──
-    this.renderTransactionSection(contentEl, transactions);
 
     // Post-first-transaction nudge — show once after first transaction logged
     if (transactions.length === 1 && prevTransactions.length === 0
@@ -364,13 +364,7 @@ export class DashboardView extends ItemView {
       nudgeLink.onclick = () => new BudgetModal(this.app, this.plugin).open();
     }
 
-    // Scheduled This Month — full month planning view (current month only)
-    if (this.isLiveMonth) {
-      await this.renderScheduledThisMonth(contentEl);
-    }
-
-    // Daily countdown banner
-    this.renderCountdownBanner(contentEl, budgetConfig, summary);
+    // (Scheduled this month + daily countdown are folded into Activity / This month)
 
     // Ledgr FX: Cash Flow Health removed from the dashboard (full statement lives in Statements)
 
@@ -385,14 +379,19 @@ export class DashboardView extends ItemView {
     }
   }
 
-  renderTransactionSection(parent: HTMLElement, transactions: import("../data/transactions").Transaction[]) {
-    const txSection = parent.createDiv("ledgr-card ledgr-list-card");
-    const txHeader = txSection.createDiv("ledgr-card-head");
-    txHeader.createEl("h3", { text: "Transactions", cls: "ledgr-card-title" });
+  renderTransactionSection(
+    parent: HTMLElement,
+    transactions: import("../data/transactions").Transaction[],
+    opts?: { into?: HTMLElement; title?: string; filter?: (t: Transaction) => boolean },
+  ) {
+    const txSection = opts?.into ?? parent.createDiv("ledgr-card ledgr-list-card");
+    const txHeader = txSection.createDiv(opts?.into ? "ledgr-activity-subhead" : "ledgr-card-head");
+    txHeader.createEl(opts?.into ? "div" : "h3", { text: opts?.title ?? "Transactions", cls: opts?.into ? "ledgr-activity-subtitle" : "ledgr-card-title" });
+    const shown = opts?.filter ? transactions.filter(opts.filter) : transactions;
 
     // Search/filter — only shown when there are enough transactions to warrant it
     let filterText = "";
-    if (transactions.length <= 10) {
+    if (shown.length <= 10) {
       // Skip search row for small months — table is scannable without it
     } else {
     const searchRow = txSection.createDiv("ledgr-tx-search-row");
@@ -414,16 +413,16 @@ export class DashboardView extends ItemView {
     clearBtn.onclick = () => { filterText = ""; searchInput.value = ""; applyFilter(); };
     } // end search row block
 
-    if (transactions.length > 10) {
+    if (shown.length > 10) {
       const viewAllLink = txHeader.createEl("a", {
-        text: this.showAllTransactions ? "Show recent only ←" : `View all (${transactions.length}) →`,
+        text: this.showAllTransactions ? "Show recent only ←" : `View all (${shown.length}) →`,
         cls: "ledgr-link-btn",
       });
       viewAllLink.onclick = () => {
         this.showAllTransactions = !this.showAllTransactions;
         viewAllLink.textContent = this.showAllTransactions
           ? "Show recent only ←"
-          : `View all (${transactions.length}) →`;
+          : `View all (${shown.length}) →`;
         // Toggle rows in place — no full re-render, no scroll reset
         txSection.querySelectorAll(".ledgr-tx-row-hidden").forEach((r) => {
           r.toggleClass("ledgr-hidden", !this.showAllTransactions);
@@ -440,8 +439,7 @@ export class DashboardView extends ItemView {
       };
     }
 
-    const displayTxs = [...transactions].reverse();
-    if (displayTxs.length === 0) {
+    if (shown.length === 0) {
       const emptyWrap = txSection.createDiv("ledgr-empty-cta-wrap");
       emptyWrap.createEl("p", { text: "No transactions this month.", cls: "ledgr-empty" });
       const addBtn = emptyWrap.createEl("button", { text: "+ Add transaction", cls: "ledgr-budget-btn" });
@@ -454,6 +452,7 @@ export class DashboardView extends ItemView {
     // Newest date first; keep each row's original file index for edit/delete
     const ordered = transactions
       .map((tx, i) => ({ tx, i }))
+      .filter(({ tx }) => !opts?.filter || opts.filter(tx))
       .sort((a, b) => b.tx.date.localeCompare(a.tx.date) || b.i - a.i);
     ordered.forEach(({ tx, i: actualIndex }, idx) => {
       const isExtra = idx >= 10;
@@ -490,6 +489,94 @@ export class DashboardView extends ItemView {
       delBtn.title = "Delete transaction";
       delBtn.onclick = () => this.handleDelete(delBtn, row, this.currentMonth, actualIndex);
     });
+  }
+
+  /** Ledgr FX: one card for the live month — what's still coming, then what's logged. */
+  async renderActivity(parent: HTMLElement, transactions: Transaction[]) {
+    const s = this.plugin.settings;
+    const today = window.moment().format("YYYY-MM-DD");
+    const month = today.slice(0, 7);
+    const card = parent.createDiv("ledgr-card ledgr-list-card ledgr-activity-card");
+    const head = card.createDiv("ledgr-card-head");
+    head.createEl("h3", { text: "Activity", cls: "ledgr-card-title" });
+
+    type Up = { date: string; days: number; name: string; meta: string; amount: string; isIncome?: boolean;
+                action?: { label: string; run: () => void } };
+    const ups: Up[] = [];
+
+    try {
+      const { bills } = await loadBills(this.app, s);
+      bills.filter((b) => !b.closedAt && isBillActiveThisMonth(b, month) && !isBillPaymentLogged(b, month))
+        .forEach((b) => {
+          const day = resolveBillDueDay(b, month) ?? 1;
+          ups.push({
+            date: `${month}-${String(day).padStart(2, "0")}`,
+            days: getDaysUntilBillDue(b, today, month),
+            name: b.name,
+            meta: `${b.category} · ${b.subcategory}`,
+            amount: b.amountType === "variable" || !b.amount ? "Varies" : `−${formatCurrency(b.amount, b.currency)}`,
+            action: { label: "Log", run: () => new BillPaymentModal(this.app, this.plugin, b, () => { void this.render(); }).open() },
+          });
+        });
+    } catch { /* no bills */ }
+
+    try {
+      const nw = await loadNetWorth(this.app, s);
+      nw.accounts.filter((a) => a.isLiability && a.liabilityDetails && !a.liabilityDetails.closedAt
+        && !(a.liabilityDetails.payments ?? []).some((p) => p.date.startsWith(month)))
+        .forEach((acc) => {
+          const day = resolveLiabilityDueDay(acc, month);
+          if (day === null) return;
+          const date = `${month}-${String(day).padStart(2, "0")}`;
+          const ld = acc.liabilityDetails!;
+          ups.push({
+            date, days: window.moment(date).diff(window.moment(today), "days"),
+            name: acc.name, meta: "Loan / card payment",
+            amount: ld.amountType === "variable" ? "Varies" : `−${formatCurrency(ld.monthlyPayment, acc.currency)}`,
+            action: { label: "Pay", run: () => new LiabilityPaymentModal(this.app, this.plugin, acc, () => { void this.render(); }).open() },
+          });
+        });
+    } catch { /* no net worth */ }
+
+    // Planned one-offs = future-dated transactions this month
+    transactions.forEach((t, i) => {
+      if (t.date <= today) return;
+      ups.push({
+        date: t.date, days: window.moment(t.date).diff(window.moment(today), "days"),
+        name: t.note && t.note !== "-" ? t.note : t.subcategory || t.category,
+        meta: `Planned · ${t.category}`,
+        amount: `${t.type === "income" ? "+" : "−"}${formatCurrency(t.amount, t.currency)}`,
+        isIncome: t.type === "income",
+        action: { label: "Edit", run: () => new EditTransactionModal(this.app, this.plugin, t, this.currentMonth, i, () => { void this.render(); }).open() },
+      });
+    });
+
+    ups.sort((a, b) => a.date.localeCompare(b.date));
+    const upHead = card.createDiv("ledgr-activity-subhead");
+    upHead.createDiv({ text: "Upcoming", cls: "ledgr-activity-subtitle" });
+    if (ups.length === 0) {
+      card.createDiv({ text: "Nothing left to pay this month.", cls: "ledgr-muted ledgr-activity-empty" });
+    } else {
+      const list = card.createDiv("ledgr-tx-list ledgr-upcoming-list");
+      ups.forEach((u) => {
+        const row = list.createDiv("ledgr-list-row");
+        const urgent = u.days <= 0;
+        const soon = u.days > 0 && u.days <= 3;
+        const when = u.days < 0 ? `${-u.days}d late` : u.days === 0 ? "Today" : soon ? `In ${u.days}d` : window.moment(u.date).format("MMM D");
+        row.createDiv({ text: when, cls: `ledgr-list-date${urgent ? " is-urgent" : soon ? " is-soon" : ""}` });
+        const main = row.createDiv("ledgr-list-main");
+        main.createDiv({ text: u.name, cls: "ledgr-list-label" });
+        main.createDiv({ text: u.meta, cls: "ledgr-list-meta" });
+        row.createDiv({ text: u.amount, cls: `ledgr-list-amt${u.isIncome ? " is-pos" : ""}` });
+        const actions = row.createDiv("ledgr-list-actions ledgr-upcoming-actions");
+        if (u.action) {
+          const btn = actions.createEl("button", { text: u.action.label, cls: "ledgr-budget-btn ledgr-scheduled-cta" });
+          btn.onclick = () => u.action!.run();
+        }
+      });
+    }
+
+    this.renderTransactionSection(card, transactions, { into: card, title: "Logged", filter: (t) => t.date <= today });
   }
 
   async renderUpcomingPaymentsBanner(parent: HTMLElement) {
@@ -1182,7 +1269,15 @@ export class DashboardView extends ItemView {
       row("Planned", names.slice(0, 3).join(", ") + (names.length > 3 ? ` +${names.length - 3}` : ""), plannedTotal);
     }
     if (budgetLimit > 0) {
-      row("Budgets", `${fmt(budgetSpent)} of ${fmt(budgetLimit)} spent`, Math.max(budgetLimit, budgetSpent), budgetSpent / budgetLimit);
+      let detail = `${fmt(budgetSpent)} of ${fmt(budgetLimit)} spent`;
+      if (month === today.slice(0, 7)) {
+        const daysLeft = window.moment(today).daysInMonth() - window.moment(today).date() + 1;
+        const remaining = budgetLimit - budgetSpent;
+        detail += remaining >= 0
+          ? ` · ${fmt(remaining / daysLeft)}/day for ${daysLeft} day${daysLeft === 1 ? "" : "s"}`
+          : ` · ${fmt(-remaining)} over`;
+      }
+      row("Budgets", detail, Math.max(budgetLimit, budgetSpent), budgetSpent / budgetLimit);
     }
     if (otherSpent > 0) {
       row("Other spending", "not budgeted", otherSpent);
