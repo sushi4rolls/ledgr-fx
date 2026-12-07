@@ -5072,3 +5072,85 @@ tr.pending-delete {
   .ledgr-tl-day { grid-template-columns: 36px 22px 1fr; }
   .ledgr-tl-today { margin-left: 36px; }
 }
+
+/* ─── Form controls: consistent 32px height, no clipped select text ──── */
+:is(.modal-content, .ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection, .ledgr-timeline)
+  :is(input.ledgr-inline-input, select.ledgr-inline-input, .ledgr-edit-card input, .ledgr-edit-card select) {
+  height: 32px !important;
+  min-height: 32px;
+  box-sizing: border-box;
+  line-height: normal !important;
+  font-size: 14px;
+  border-radius: 8px !important;
+}
+:is(.modal-content, .ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection, .ledgr-timeline)
+  :is(input.ledgr-inline-input, .ledgr-edit-card input) {
+  padding: 0 10px !important;
+}
+:is(.modal-content, .ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection, .ledgr-timeline)
+  :is(select.ledgr-inline-input, .ledgr-edit-card select) {
+  padding: 0 28px 0 10px !important;
+}
+
+/* ─── Bills modal ──────────────────────────────────────────────────────── */
+.ledgr-add-bill-btn { margin: 16px 0 32px !important; }
+
+/* Edit card: label column + field column, everything aligned */
+.ledgr-edit-card {
+  background: var(--background-secondary) !important;
+  border: none !important;
+  border-radius: 14px !important;
+  padding: 16px 18px !important;
+  gap: 10px !important;
+}
+.ledgr-edit-card-row {
+  display: grid !important;
+  grid-template-columns: 88px 1fr;
+  align-items: center;
+  column-gap: 12px;
+}
+.ledgr-edit-card-row > .ledgr-meta {
+  grid-column: 1;
+  font-size: 13px !important;
+  color: var(--text-muted) !important;
+}
+.ledgr-edit-card-row > :not(.ledgr-meta) { grid-column: 2; min-width: 0; width: 100%; }
+/* Amount row: amount + currency side by side */
+.ledgr-edit-card-row.ledgr-edit-amount-row { grid-template-columns: 88px 1fr 96px; }
+.ledgr-edit-card-row.ledgr-edit-amount-row > select { grid-column: 3 !important; }
+/* Due row: segmented toggle + small field */
+.ledgr-due-spec-row { grid-template-columns: 88px auto 1fr !important; }
+.ledgr-due-spec-row > .ledgr-toggle-group { grid-column: 2; width: auto; }
+.ledgr-due-spec-row > :is(.ledgr-due-day-wrap, .ledgr-due-nth-wrap) { grid-column: 3; display: flex; gap: 8px; }
+.ledgr-due-spec-row > .ledgr-hidden { display: none !important; }
+.ledgr-due-day-wrap input { width: 72px !important; }
+.ledgr-toggle-group.ledgr-segmented { border-radius: 10px; overflow: visible; }
+.ledgr-toggle-group.ledgr-segmented .ledgr-toggle-btn {
+  border: none !important; background: transparent !important; box-shadow: none !important;
+  padding: 4px 12px; border-radius: 7px !important; color: var(--text-muted);
+}
+.ledgr-toggle-group.ledgr-segmented .ledgr-toggle-btn.active {
+  background: var(--background-primary) !important; color: var(--text-normal) !important;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.08) !important; font-weight: 600;
+}
+.ledgr-edit-card .ledgr-btn-row { margin-top: 6px; padding-left: 100px; }
+.ledgr-edit-card .ledgr-btn-row .ledgr-budget-btn {
+  background: transparent !important; border: none !important; color: var(--text-muted);
+}
+.ledgr-hidden { display: none !important; }
+@media (max-width: 500px) {
+  .ledgr-edit-card-row { grid-template-columns: 1fr !important; row-gap: 4px; }
+  .ledgr-edit-card-row > * { grid-column: 1 !important; }
+  .ledgr-edit-card .ledgr-btn-row { padding-left: 0; }
+}
+
+/* Bill list row actions: quiet text buttons */
+.ledgr-config-modal table td .ledgr-budget-btn, .modal-content table td .ledgr-budget-btn {
+  background: transparent !important; border: none !important; box-shadow: none !important;
+  padding: 4px 8px; color: var(--text-muted);
+}
+.modal-content table td .ledgr-budget-btn:hover { background: var(--background-modifier-hover) !important; color: var(--text-normal); }
+.modal-content table td :is(.ledgr-del-btn, .ledgr-remove-btn, .mod-warning) {
+  background: transparent !important; border: none !important; box-shadow: none !important; color: var(--ledgr-red) !important;
+}
+.modal-content table td { vertical-align: middle; }

@@ -906,8 +906,11 @@ export class DashboardView extends ItemView {
     }, 0);
     if (totalBudget === 0) return;
 
-    // Use OCF expenses only — debt service (FCF) and investments (ICF) are not budget items
-    const remaining = totalBudget - summary.ocfExpenses;
+    // Ledgr FX: count only spending in categories that HAVE a budget — otherwise
+    // logging rent (no budget) would eat into the food budget countdown.
+    const budgetedSpent = Object.keys(budgetConfig.limits)
+      .reduce((sum, cat) => sum + (summary.byCategory[cat] ?? 0), 0);
+    const remaining = totalBudget - budgetedSpent;
 
     // Payday-aligned period: when payDay > 1, period runs from payDay to (next payDay - 1)
     const payDay = this.plugin.settings.payDay ?? 1;
@@ -961,7 +964,7 @@ export class DashboardView extends ItemView {
       }
     }
     // Disclosure: countdown covers operating spend only
-    banner.createSpan({ text: " · daily spending only", cls: "ledgr-countdown-suffix ledgr-meta" });
+    banner.createSpan({ text: " · budgeted categories only", cls: "ledgr-countdown-suffix ledgr-meta" });
   }
 
   async renderSubscriptionsCard(parent: HTMLElement) {

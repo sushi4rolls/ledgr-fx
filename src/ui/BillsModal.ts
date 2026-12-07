@@ -93,7 +93,7 @@ export class BillsModal extends Modal {
 
     // Add bill button
     const addBillBtn = contentEl.createEl("button", { text: "+ Add Bill", cls: "ledgr-log-btn mod-cta" });
-    addBillBtn.setCssStyles({ marginTop: "var(--ledgr-spacing-md)" });
+    addBillBtn.addClass("ledgr-add-bill-btn");
     addBillBtn.onclick = () => {
       this.close();
       new BulkObligationsModal(this.app, this.plugin, () => {
@@ -212,7 +212,7 @@ export class BillsModal extends Modal {
     nameInput.value = bill.name;
 
     // Amount
-    const amtRow = form.createDiv("ledgr-edit-card-row");
+    const amtRow = form.createDiv("ledgr-edit-card-row ledgr-edit-amount-row");
     amtRow.createSpan({ text: "Amount", cls: "ledgr-meta" });
     const amtInput = amtRow.createEl("input", {
       attr: { type: "text", placeholder: "e.g. 700 or Varies", class: "ledgr-inline-input" },
@@ -261,7 +261,7 @@ export class BillsModal extends Modal {
     const dueRow = form.createDiv("ledgr-edit-card-row ledgr-due-spec-row");
     dueRow.createSpan({ text: "Due", cls: "ledgr-meta" });
     const isNthWeekday = bill.dueDateType === "nth_weekday";
-    const dueTypeToggle = dueRow.createDiv("ledgr-toggle-group");
+    const dueTypeToggle = dueRow.createDiv("ledgr-toggle-group ledgr-segmented");
     const dayBtn = dueTypeToggle.createEl("button", { text: "Date", cls: `ledgr-budget-btn ledgr-toggle-btn${!isNthWeekday ? " active" : ""}` });
     const wdBtn = dueTypeToggle.createEl("button", { text: "Weekday", cls: `ledgr-budget-btn ledgr-toggle-btn${isNthWeekday ? " active" : ""}` });
 
