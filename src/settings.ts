@@ -31,6 +31,9 @@ export interface LedgrSettings {
   standingNudgeDismissed: boolean;   // permanent dismiss flag for Standing tab discovery banner
   targetMonthlyIncome: number | null; // optional stable denominator for savings rate (irregular income)
   payDay: number;                    // day of month pay cycle starts (1 = calendar month, default)
+  autoFetchRates: boolean;           // fetch ECB rates automatically (Frankfurter API)
+  extraRateCurrencies: string[];     // currencies that need a rate but aren't in the toggle
+  lastAutoRateFetch: string;         // ISO timestamp of last successful automatic fetch
 }
 
 export const DEFAULT_SETTINGS: LedgrSettings = {
@@ -67,4 +70,7 @@ export const DEFAULT_SETTINGS: LedgrSettings = {
   standingNudgeDismissed: false,
   targetMonthlyIncome: null,
   payDay: 1,
+  autoFetchRates: true,
+  extraRateCurrencies: [],
+  lastAutoRateFetch: "",
 };

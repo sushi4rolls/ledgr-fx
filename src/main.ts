@@ -1,4 +1,5 @@
-import { App, Events, Plugin, Platform } from "obsidian";
+import { App, Events, Notice, Plugin, Platform } from "obsidian";
+import { refreshExchangeRates, ratesAreStale } from "./data/fxRates";
 import { formatCurrency } from "./constants/currencies";
 
 interface DailyNotesPluginInstance {
@@ -58,6 +59,18 @@ export default class LedgrPlugin extends Plugin {
     );
 
     this.addSettingTab(new LedgrSettingTab(this.app, this));
+
+    // Exchange rates: manual command + silent auto-refresh once the vault is ready
+    this.addCommand({
+      id: "update-exchange-rates",
+      name: "Update exchange rates",
+      callback: () => { void this.updateExchangeRates(true); },
+    });
+    this.app.workspace.onLayoutReady(() => {
+      if (this.settings.autoFetchRates && ratesAreStale(this.settings)) {
+        void this.updateExchangeRates(false);
+      }
+    });
 
     this.addCommand({
       id: "log-transaction",
@@ -247,6 +260,27 @@ export default class LedgrPlugin extends Plugin {
     }
 
     this.settings = Object.assign({}, DEFAULT_SETTINGS, saved);
+  }
+
+  async updateExchangeRates(verbose: boolean): Promise<boolean> {
+    try {
+      const res = await refreshExchangeRates(this.app, this.settings);
+      await this.saveSettings();
+      this.app.workspace.trigger("ledgr:settings-changed");
+      this.app.workspace.trigger("ledgr:transaction-saved");
+      if (verbose) {
+        const extra = res.unsupported.length > 0
+          ? ` Not available, enter manually: ${res.unsupported.join(", ")}.`
+          : "";
+        new Notice(`Ledgr: ${res.updated} exchange rate${res.updated === 1 ? "" : "s"} updated (ECB ${res.date}).${extra}`);
+      } else if (res.unsupported.length > 0) {
+        new Notice(`Ledgr: no automatic rate for ${res.unsupported.join(", ")} — set it in Settings → Exchange rates.`);
+      }
+      return true;
+    } catch (e) {
+      if (verbose) new Notice(`Ledgr: couldn't update exchange rates (${e instanceof Error ? e.message : "offline?"}). Existing rates kept.`);
+      return false;
+    }
   }
 
   async saveSettings() {

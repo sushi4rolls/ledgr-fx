@@ -339,7 +339,7 @@ export class DashboardView extends ItemView {
         if (ld.amountType === "variable") return sum;
         const paidThisMonth = (ld.payments ?? [])
           .filter((p) => p.date.startsWith(month))
-          .reduce((s, p) => s + p.amount, 0);
+          .reduce((s, p) => s + (convertToBase(p.amount, p.currency || a.currency, a.currency, this.plugin.settings.exchangeRates) ?? p.amount), 0);
         const remaining = Math.max(0, ld.monthlyPayment - paidThisMonth);
         if (remaining === 0) return sum;
         return sum + (convertToBase(remaining, a.currency, this.viewCurrency, this.plugin.settings.exchangeRates) ?? 0);
@@ -348,7 +348,7 @@ export class DashboardView extends ItemView {
         if (b.amountType === "variable") return sum;
         const paidThisMonth = b.payments
           .filter((p) => p.date.startsWith(month))
-          .reduce((s, p) => s + p.amount, 0);
+          .reduce((s, p) => s + (convertToBase(p.amount, p.currency || b.currency, b.currency, this.plugin.settings.exchangeRates) ?? p.amount), 0);
         const remaining = Math.max(0, b.amount - paidThisMonth);
         if (remaining === 0) return sum;
         return sum + (convertToBase(remaining, b.currency, this.viewCurrency, this.plugin.settings.exchangeRates) ?? 0);
@@ -770,7 +770,7 @@ export class DashboardView extends ItemView {
       const daysUntilDue = dueDate.diff(window.moment(today), "days");
       const monthPayments = ld.payments?.filter((p) => p.date.startsWith(month)) ?? [];
       const isPaid = monthPayments.length > 0;
-      const paidAmount = monthPayments.reduce((s, p) => s + p.amount, 0);
+      const paidAmount = monthPayments.reduce((s, p) => s + (convertToBase(p.amount, p.currency || acc.currency, acc.currency, this.plugin.settings.exchangeRates) ?? p.amount), 0);
       items.push({
         id: acc.id,
         name: acc.name,
@@ -793,7 +793,7 @@ export class DashboardView extends ItemView {
       const daysUntilDue = getDaysUntilBillDue(bill, today, month);
       const monthPayments = bill.payments.filter((p) => p.date.startsWith(month));
       const isPaid = monthPayments.length > 0;
-      const paidAmount = monthPayments.reduce((s, p) => s + p.amount, 0);
+      const paidAmount = monthPayments.reduce((s, p) => s + (convertToBase(p.amount, p.currency || bill.currency, bill.currency, this.plugin.settings.exchangeRates) ?? p.amount), 0);
       items.push({
         id: bill.id,
         name: bill.name,
@@ -1125,7 +1125,8 @@ export class DashboardView extends ItemView {
       // Fixed/estimated subs contribute to the monthly total; variable ones are listed but not summed
       const fixedSubs = activeSubs.filter((b) => b.amountType !== "variable" && b.amount > 0);
       const variableSubs = activeSubs.filter((b) => b.amountType === "variable" || b.amount === 0);
-      const total = fixedSubs.reduce((s, b) => s + b.amount, 0);
+      // Convert each subscription into the view currency before summing
+      const total = fixedSubs.reduce((s, b) => s + (convertToBase(b.amount, b.currency, this.viewCurrency, this.plugin.settings.exchangeRates) ?? 0), 0);
       const fmt = (n: number) => formatCurrency(n, this.viewCurrency);
 
       const section = parent.createDiv("ledgr-section");

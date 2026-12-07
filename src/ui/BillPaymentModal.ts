@@ -3,6 +3,7 @@ import LedgrPlugin from "../main";
 import { RecurringBill, loadBills, saveBills } from "../data/bills";
 import { saveTransaction } from "../data/transactions";
 import { formatCurrency } from "../constants/currencies";
+import { convertToBase } from "../data/reader";
 import { createDateInput } from "./DatePicker";
 import { getDefaultStream } from "../constants/categories";
 
@@ -84,7 +85,7 @@ export class BillPaymentModal extends Modal {
       if (this._confirmedDuplicateKey !== dupeKey) {
         // First tap — show warning, require a second tap to confirm
         this._confirmedDuplicateKey = dupeKey;
-        const paidAmt = existingPayment.reduce((s, p) => s + p.amount, 0);
+        const paidAmt = existingPayment.reduce((s, p) => s + (convertToBase(p.amount, p.currency || bill.currency, bill.currency, this.plugin.settings.exchangeRates) ?? p.amount), 0);
         if (errEl) {
           errEl.textContent = `${formatCurrency(paidAmt, bill.currency)} already logged for ${window.moment(month).format("MMMM YYYY")}. Tap Record again to add a second payment.`;
           errEl.removeClass("ledgr-hidden");

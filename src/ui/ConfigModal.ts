@@ -69,7 +69,7 @@ export class ConfigModal extends Modal {
     const secondary = settings.secondaryCurrencies;
 
     parent.createEl("p", {
-      text: "Set rates manually. All views recalculate instantly when you save.",
+      text: "Rates can be downloaded automatically (European Central Bank reference rates) or entered by hand. All views recalculate when you save.",
       cls: "setting-item-description",
     });
 
@@ -102,14 +102,56 @@ export class ConfigModal extends Modal {
         })
       );
 
+    // Extra currencies (need a rate, but not shown in the toggle)
+    new Setting(parent)
+      .setName("Other currencies")
+      .setDesc("Currencies you spend in but don't need in the toggle (comma-separated, e.g. USD, GBP). Currencies used in your accounts, bills and templates are picked up automatically when rates are downloaded.")
+      .addText((t) =>
+        t.setPlaceholder("USD").setValue((settings.extraRateCurrencies ?? []).join(", ")).onChange((v) => {
+          this.plugin.settings.extraRateCurrencies = v
+            .split(",").map((c) => c.trim().toUpperCase()).filter(Boolean);
+        })
+      );
+
+    new Setting(parent)
+      .setName("Update rates automatically")
+      .setDesc("Download fresh rates when Obsidian starts (at most every 12 hours). Requires internet; manual rates for currencies the ECB doesn't publish are kept.")
+      .addToggle((t) =>
+        t.setValue(settings.autoFetchRates).onChange(async (v) => {
+          this.plugin.settings.autoFetchRates = v;
+          await this.plugin.saveSettings();
+        })
+      );
+
+    new Setting(parent)
+      .setName("Download rates now")
+      .addButton((btn) =>
+        btn.setButtonText("Update now").onClick(() => {
+          void (async () => {
+            btn.setDisabled(true).setButtonText("Updating…");
+            await this.plugin.saveSettings(); // persist currency lists typed above first
+            await this.plugin.updateExchangeRates(true);
+            this.render();
+          })();
+        })
+      );
+
     parent.createEl("h3", { text: "Exchange Rates" });
     parent.createEl("p", {
-      text: `1 ${base} = how much of each secondary currency?`,
+      text: `1 ${base} = how much of each currency?`,
       cls: "setting-item-description",
     });
 
-    // Render one field per secondary currency
-    secondary.forEach((sec) => {
+    // One field per currency that needs a rate: toggle currencies, extra
+    // currencies, and anything that already has a stored rate against base.
+    const rateCurrencies = new Set<string>([...secondary, ...(settings.extraRateCurrencies ?? [])]);
+    Object.keys(rates.rates).forEach((k) => {
+      const [from, to] = k.split("_");
+      if (from === base && to) rateCurrencies.add(to);
+    });
+    rateCurrencies.delete(base);
+
+    Array.from(rateCurrencies).sort().forEach((sec) => {
       const key = `${base}_${sec}`;
       const current = rates.rates[key] ?? 0;
       new Setting(parent)
@@ -119,7 +161,9 @@ export class ConfigModal extends Modal {
             .setPlaceholder("0")
             .setValue(current > 0 ? String(current) : "")
             .onChange((v) => {
-              this.plugin.settings.exchangeRates.rates[key] = parseFloat(v) || 0;
+              const n = parseFloat(v.replace(",", "."));
+              if (n > 0) this.plugin.settings.exchangeRates.rates[key] = n;
+              else delete this.plugin.settings.exchangeRates.rates[key];
             })
         );
     });

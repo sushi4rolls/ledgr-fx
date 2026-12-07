@@ -57,44 +57,63 @@ export async function readAllTransactions(
   return flat.sort((a, b) => a.date.localeCompare(b.date));
 }
 
+// Converts `amount` from `fromCurrency` to `baseCurrency` (any target currency,
+// e.g. the dashboard's view currency).
+//
+// Rates are stored as "A_B" = r, meaning 1 A = r B. Every stored rate is treated
+// as an edge usable in both directions, and the shortest conversion path is
+// found via breadth-first search. This means a USD item can be shown in EUR
+// even if only HUF_USD and HUF_EUR are stored (USD → HUF → EUR).
 export function convertToBase(
   amount: number,
   fromCurrency: string,
   baseCurrency: string,
   rates: LedgrSettings["exchangeRates"]
 ): number | null {
-  if (fromCurrency === baseCurrency) return amount;
+  const factor = getConversionFactor(fromCurrency, baseCurrency, rates);
+  return factor === null ? null : amount * factor;
+}
 
-  // Try direct rate: base_from
-  const directKey = `${baseCurrency}_${fromCurrency}`;
-  const directRate = rates.rates[directKey];
-  if (directRate && directRate > 0) return amount / directRate;
+// Returns the multiplier that converts 1 unit of `from` into `to`, or null if
+// no conversion path exists.
+export function getConversionFactor(
+  from: string,
+  to: string,
+  rates: LedgrSettings["exchangeRates"]
+): number | null {
+  const src = (from || "").toUpperCase().trim();
+  const dst = (to || "").toUpperCase().trim();
+  if (src === dst) return 1;
 
-  // Try inverse: from_base
-  const inverseKey = `${fromCurrency}_${baseCurrency}`;
-  const inverseRate = rates.rates[inverseKey];
-  if (inverseRate && inverseRate > 0) return amount * inverseRate;
-
-  // Try via JPY as bridge (legacy support)
-  const fromToJPY = rates.rates[`JPY_${fromCurrency}`];
-  const jpyToBase = rates.rates[`JPY_${baseCurrency}`];
-  if (fromToJPY && jpyToBase && fromToJPY > 0) {
-    const inJPY = amount / fromToJPY;
-    return inJPY * jpyToBase;
+  // Build adjacency list: currency → [(neighbour, multiplier)]
+  const graph = new Map<string, Array<[string, number]>>();
+  const addEdge = (a: string, b: string, m: number) => {
+    if (!graph.has(a)) graph.set(a, []);
+    graph.get(a)!.push([b, m]);
+  };
+  for (const [key, r] of Object.entries(rates?.rates ?? {})) {
+    if (!r || !isFinite(r) || r <= 0) continue;
+    const parts = key.split("_");
+    if (parts.length !== 2) continue;
+    const a = parts[0].toUpperCase();
+    const b = parts[1].toUpperCase();
+    addEdge(a, b, r);       // 1 a = r b
+    addEdge(b, a, 1 / r);   // 1 b = 1/r a
   }
 
-  // If base is JPY
-  if (baseCurrency === "JPY") {
-    const key = `JPY_${fromCurrency}`;
-    const r = rates.rates[key];
-    if (r && r > 0) return amount / r;
+  // BFS for the shortest path
+  const visited = new Set<string>([src]);
+  const queue: Array<[string, number]> = [[src, 1]];
+  while (queue.length > 0) {
+    const [cur, mult] = queue.shift()!;
+    for (const [next, m] of graph.get(cur) ?? []) {
+      if (visited.has(next)) continue;
+      const nm = mult * m;
+      if (next === dst) return nm;
+      visited.add(next);
+      queue.push([next, nm]);
+    }
   }
-  if (fromCurrency === "JPY") {
-    const key = `JPY_${baseCurrency}`;
-    const r = rates.rates[key];
-    if (r && r > 0) return amount * r;
-  }
-
   return null; // no conversion path found — callers must handle null explicitly
 }
 
