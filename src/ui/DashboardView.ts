@@ -374,14 +374,10 @@ export class DashboardView extends ItemView {
 
     // Ledgr FX: Cash Flow Health removed from the dashboard (full statement lives in Statements)
 
-    // Opex / Capex breakdown
-    this.renderOpexCapex(contentEl, summary, budgetConfig);
-
-    // Subscriptions summary card — read from bills, filter Subscriptions category
-    await this.renderSubscriptionsCard(contentEl);
-
-    // Monthly trend — last 6 months
-    await this.renderTrendSection(contentEl);
+    // Ledgr FX: recurring costs by category (from bills — accurate even when not every
+    // purchase is logged). Spending-by-category donut, subscriptions card and 6-month
+    // trend were removed: they only reflect what's logged and misled with partial logging.
+    await this.renderRecurringByCategory(contentEl);
 
 
     } finally {
@@ -957,6 +953,66 @@ export class DashboardView extends ItemView {
     }
     // Disclosure: countdown covers operating spend only
     banner.createSpan({ text: " · budgeted categories only", cls: "ledgr-countdown-suffix ledgr-meta" });
+  }
+
+  async renderRecurringByCategory(parent: HTMLElement) {
+    const s = this.plugin.settings;
+    const cur = this.viewCurrency;
+    const fmt = (n: number) => formatCurrency(n, cur);
+    let bills: RecurringBill[] = [];
+    try { bills = (await loadBills(this.app, s)).bills; } catch { return; }
+    const active = bills.filter((b) => !b.closedAt && (b.frequency ?? "monthly") !== "once" && b.amountType !== "variable" && b.amount > 0);
+    if (active.length === 0) return;
+
+    // Monthly equivalent: annual bills spread over 12 months
+    const monthly = (b: RecurringBill) => {
+      const v = convertToBase(b.amount, b.currency, cur, s.exchangeRates) ?? 0;
+      return (b.frequency ?? "monthly") === "annual" ? v / 12 : v;
+    };
+    const groups = new Map<string, RecurringBill[]>();
+    active.forEach((b) => {
+      if (!groups.has(b.category)) groups.set(b.category, []);
+      groups.get(b.category)!.push(b);
+    });
+    const rows = Array.from(groups.entries())
+      .map(([cat, list]) => ({ cat, list: list.sort((x, y) => monthly(y) - monthly(x)), total: list.reduce((a, b) => a + monthly(b), 0) }))
+      .sort((a, b) => b.total - a.total);
+    const grand = rows.reduce((a, r) => a + r.total, 0);
+
+    const card = parent.createDiv("ledgr-card ledgr-list-card ledgr-recurring-card");
+    const head = card.createDiv("ledgr-card-head");
+    head.createEl("h3", { text: "Recurring costs", cls: "ledgr-card-title" });
+    head.createSpan({ text: `${fmt(grand)}/mo · ${fmt(grand * 12)}/yr`, cls: "ledgr-recurring-total" });
+
+    const REIMBURSED = "bitB Spins";
+    rows.forEach(({ cat, list, total }) => {
+      const group = card.createDiv("ledgr-recurring-group");
+      const row = group.createDiv("ledgr-recurring-row");
+      const chev = row.createSpan({ text: "›", cls: "ledgr-recurring-chev" });
+      const main = row.createDiv("ledgr-recurring-main");
+      main.createSpan({ text: cat, cls: "ledgr-recurring-cat" });
+      main.createSpan({
+        text: cat === REIMBURSED ? `${list.length} · added to your salary` : `${list.length} item${list.length === 1 ? "" : "s"}`,
+        cls: "ledgr-recurring-count",
+      });
+      const bar = row.createDiv("ledgr-recurring-bar");
+      bar.createDiv({ cls: `ledgr-recurring-fill${cat === REIMBURSED ? " is-reimbursed" : ""}` }).style.width = `${grand ? (total / grand) * 100 : 0}%`;
+      row.createSpan({ text: `${fmt(total)}/mo`, cls: "ledgr-recurring-amt" });
+
+      const items = group.createDiv("ledgr-recurring-items ledgr-hidden");
+      list.forEach((b) => {
+        const it = items.createDiv("ledgr-recurring-item");
+        it.createSpan({ text: b.name, cls: "ledgr-recurring-item-name" });
+        it.createSpan({ text: b.subcategory, cls: "ledgr-recurring-item-sub" });
+        const orig = formatCurrency(b.amount, b.currency) + ((b.frequency ?? "monthly") === "annual" ? "/yr" : "");
+        it.createSpan({ text: b.currency !== cur ? `${orig} · ${fmt(monthly(b))}` : orig, cls: "ledgr-recurring-item-amt" });
+      });
+      row.onclick = () => {
+        const open = items.hasClass("ledgr-hidden");
+        items.toggleClass("ledgr-hidden", !open);
+        chev.toggleClass("is-open", open);
+      };
+    });
   }
 
   async renderSubscriptionsCard(parent: HTMLElement) {

@@ -5302,3 +5302,37 @@ button.ledgr-scheduled-cta { height: 26px !important; padding: 0 10px !important
   .ledgr-tx-list .ledgr-list-main { display: block; }
 }
 button.ledgr-budget-btn:not(.mod-cta) { color: var(--text-normal) !important; }
+
+/* ─── Recurring costs by category ──────────────────────────────────────── */
+.ledgr-recurring-total { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.ledgr-recurring-group { border-bottom: 1px solid var(--background-modifier-border); }
+.ledgr-recurring-group:last-child { border-bottom: none; }
+.ledgr-recurring-row {
+  display: grid; grid-template-columns: 14px minmax(0, 1fr) 120px 84px; align-items: center; column-gap: 12px;
+  padding: 8px 0; cursor: pointer;
+}
+.ledgr-recurring-chev { color: var(--text-faint); transition: transform 0.15s; display: inline-block; }
+.ledgr-recurring-chev.is-open { transform: rotate(90deg); }
+.ledgr-recurring-main { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.ledgr-recurring-cat { font-size: 14px; font-weight: 500; white-space: nowrap; }
+.ledgr-recurring-count { font-size: 12px; color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ledgr-recurring-bar { height: 4px; border-radius: 4px; background: var(--background-modifier-border); overflow: hidden; }
+.ledgr-recurring-fill { height: 100%; border-radius: 4px; background: var(--text-muted); }
+.ledgr-recurring-fill.is-reimbursed { background: var(--ledgr-green); }
+.ledgr-recurring-amt { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.ledgr-recurring-items { padding: 0 0 8px 26px; }
+.ledgr-recurring-item {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 12px; align-items: baseline;
+  padding: 4px 0; font-size: 13px;
+}
+.ledgr-recurring-item-sub { font-size: 12px; color: var(--text-faint); }
+.ledgr-recurring-item-amt { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-muted); white-space: nowrap; }
+@media (max-width: 500px) {
+  .ledgr-recurring-row { grid-template-columns: 14px minmax(0, 1fr) auto; }
+  .ledgr-recurring-bar { display: none; }
+  .ledgr-recurring-main { display: block; }
+  .ledgr-recurring-count { display: block; }
+  .ledgr-recurring-items { padding-left: 26px; }
+  .ledgr-recurring-item { grid-template-columns: minmax(0, 1fr) auto; }
+  .ledgr-recurring-item-sub { display: none; }
+}
