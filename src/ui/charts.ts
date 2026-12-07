@@ -436,8 +436,10 @@ export function renderGauge(
   const arcLen = (absValue / 100) * C;
 
   const wrap = parent.createDiv("ledgr-gauge-wrap");
+  // Ledgr FX: ring holds only the number; label + subtitle sit below it
+  const ring = wrap.createDiv("ledgr-gauge-ring");
 
-  const svg = wrap.createSvg("svg", {
+  const svg = ring.createSvg("svg", {
     attr: { viewBox: "0 0 80 80", "aria-hidden": "true" },
     cls: "ledgr-gauge-svg",
   });
@@ -463,12 +465,13 @@ export function renderGauge(
     });
   }
 
-  const center = wrap.createDiv("ledgr-gauge-center");
+  const center = ring.createDiv("ledgr-gauge-center");
   // Show sign for negative rates so 0% and -5% are visually distinct
   const displayText = isNegative ? `−${Math.round(absValue)}%` : `${Math.round(absValue)}%`;
   center.createSpan({ text: displayText, cls: `ledgr-gauge-value${isNegative ? " ledgr-negative" : ""}` });
-  if (label) center.createSpan({ text: label, cls: "ledgr-gauge-label" });
-  if (opts?.subtitle) center.createSpan({ text: opts.subtitle, cls: "ledgr-gauge-subtitle" });
+  const caption = wrap.createDiv("ledgr-gauge-caption");
+  if (label) caption.createSpan({ text: label, cls: "ledgr-gauge-label" });
+  if (opts?.subtitle) caption.createSpan({ text: opts.subtitle, cls: "ledgr-gauge-subtitle" });
 }
 
 // ─── renderTrendLine ─────────────────────────────────────────────────────────

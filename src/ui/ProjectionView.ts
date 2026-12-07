@@ -10,6 +10,7 @@ import { buildCashflowTimeline, TimelineResult, TimelineDay, ExpectedIncome } fr
 import { formatCurrency } from "../constants/currencies";
 import { QuickCaptureModal } from "./QuickCaptureModal";
 import { getSelectableCurrencies } from "../settings";
+import { niceScale, compactNumber } from "./niceScale";
 
 export const PROJECTION_VIEW_TYPE = "ledgr-projection";
 
@@ -123,9 +124,9 @@ export class ProjectionView extends ItemView {
       const header = sticky.createDiv("ledgr-header");
       const controls = header.createDiv("ledgr-controls-row");
 
-      const curRow = controls.createDiv("ledgr-currency-row");
+      const curRow = controls.createDiv("ledgr-segmented ledgr-segmented-sm");
       [s.baseCurrency, ...s.secondaryCurrencies].forEach((c) => {
-        const b = curRow.createEl("button", { text: c, cls: `ledgr-currency-btn ${c === this.viewCurrency ? "active" : ""}` });
+        const b = curRow.createEl("button", { text: c, cls: c === this.viewCurrency ? "active" : "" });
         b.onclick = () => { this.viewCurrency = c; void this.render(); };
       });
 
@@ -137,19 +138,6 @@ export class ProjectionView extends ItemView {
 
       const { result, liquidCount } = await this.compute();
       this.result = result;
-
-      // Horizon + budget toggle
-      const opts = contentEl.createDiv("ledgr-proj-options");
-      const seg = opts.createDiv("ledgr-segmented");
-      HORIZONS.forEach(({ days, label }) => {
-        const b = seg.createEl("button", { text: label, cls: (s.projectionHorizonDays || 90) === days ? "active" : "" });
-        b.onclick = async () => { s.projectionHorizonDays = days; await this.plugin.saveSettings(); await this.render(); };
-      });
-      const budgetToggle = opts.createEl("label", { cls: "ledgr-proj-check" });
-      const cb = budgetToggle.createEl("input", { attr: { type: "checkbox" } });
-      cb.checked = s.projectionIncludeBudgets;
-      budgetToggle.appendText("Include budgets");
-      cb.onchange = async () => { s.projectionIncludeBudgets = cb.checked; await this.plugin.saveSettings(); await this.render(); };
 
       if (liquidCount === 0) {
         const empty = contentEl.createDiv("ledgr-proj-empty");
@@ -164,9 +152,32 @@ export class ProjectionView extends ItemView {
         });
       }
 
-      this.renderStats(contentEl, result);
+      // Hero (Stocks-style): label, big number, change line
+      const hero = contentEl.createDiv("ledgr-proj-hero");
+      hero.createDiv({ text: "Projected balance", cls: "ledgr-proj-hero-label" });
+      hero.createDiv({ cls: "ledgr-proj-hero-value" });
+      hero.createDiv({ cls: "ledgr-proj-hero-change" });
+      this.updateHero(null);
+
+      // Period selector + budgets switch
+      const opts = contentEl.createDiv("ledgr-proj-options");
+      const seg = opts.createDiv("ledgr-segmented ledgr-proj-periods");
+      HORIZONS.forEach(({ days, label }) => {
+        const b = seg.createEl("button", { text: label, cls: (s.projectionHorizonDays || 90) === days ? "active" : "" });
+        b.onclick = async () => { s.projectionHorizonDays = days; await this.plugin.saveSettings(); await this.render(); };
+      });
+      const budgetToggle = opts.createEl("label", { cls: "ledgr-switch" });
+      const cb = budgetToggle.createEl("input", { attr: { type: "checkbox" } });
+      cb.checked = s.projectionIncludeBudgets;
+      budgetToggle.createSpan({ cls: "ledgr-switch-track" });
+      budgetToggle.createSpan({ text: "Budgets", cls: "ledgr-switch-label" });
+      cb.onchange = async () => { s.projectionIncludeBudgets = cb.checked; await this.plugin.saveSettings(); await this.render(); };
+
       contentEl.createDiv("ledgr-proj-chart");
+      contentEl.createDiv("ledgr-proj-daynote");
       this.redrawChart();
+
+      this.renderStats(contentEl, result);
       this.renderMonths(contentEl, result);
       this.renderUpcoming(contentEl, result);
       this.renderIncomeEditor(contentEl);
@@ -175,22 +186,55 @@ export class ProjectionView extends ItemView {
     }
   }
 
+  /** Balance before anything happens today = the real "now". */
+  private startBalance(r: TimelineResult): number {
+    const d0 = r.days[0];
+    if (!d0) return 0;
+    return d0.balance - d0.events.reduce((sum, e) => sum + e.amount, 0);
+  }
+
+  /** Update the big number: a hovered day, or (null) the end of the period. */
+  private updateHero(day: TimelineDay | null) {
+    const r = this.result;
+    const hero = this.contentEl.querySelector<HTMLElement>(".ledgr-proj-hero");
+    if (!r || !hero || r.days.length === 0) return;
+    const d = day ?? r.days[r.days.length - 1];
+    const start = this.startBalance(r);
+    const diff = d.balance - start;
+    const pct = start !== 0 ? (diff / Math.abs(start)) * 100 : 0;
+    const tone = diff >= 0 ? "is-pos" : "is-neg";
+    hero.querySelector(".ledgr-proj-hero-value")!.textContent = this.fmt(d.balance);
+    const ch = hero.querySelector<HTMLElement>(".ledgr-proj-hero-change")!;
+    ch.empty();
+    ch.createSpan({ text: `${diff >= 0 ? "+" : "−"}${this.fmt(Math.abs(diff))} (${diff >= 0 ? "+" : "−"}${Math.abs(pct).toFixed(1)}%)`, cls: tone });
+    const when = day ? this.dateLabel(d.date, true) : `by ${this.dateLabel(d.date, true)}`;
+    ch.createSpan({ text: ` ${when}`, cls: "ledgr-proj-hero-when" });
+  }
+
   private renderStats(parent: HTMLElement, r: TimelineResult) {
-    const row = parent.createDiv("ledgr-stat-row");
-    const stat = (label: string, value: string, sub?: string, tone?: "pos" | "neg") => {
-      const el = row.createDiv("ledgr-stat");
-      el.createDiv({ text: label, cls: "ledgr-stat-label" });
-      el.createDiv({ text: value, cls: `ledgr-stat-value${tone ? " is-" + tone : ""}` });
-      if (sub) el.createDiv({ text: sub, cls: "ledgr-stat-sub" });
+    const start = this.startBalance(r);
+    let high = { date: r.days[0]?.date ?? "", balance: -Infinity };
+    r.days.forEach((d) => { if (d.balance > high.balance) high = { date: d.date, balance: d.balance }; });
+    const tot = r.months.reduce((a, m) => ({
+      income: a.income + m.income, fixed: a.fixed + m.fixed, planned: a.planned + m.planned, variable: a.variable + m.variable,
+    }), { income: 0, fixed: 0, planned: 0, variable: 0 });
+
+    const grid = parent.createDiv("ledgr-keystats");
+    const stat = (label: string, value: string, tone?: string, sub?: string) => {
+      const row = grid.createDiv("ledgr-keystat");
+      row.createSpan({ text: label, cls: "ledgr-keystat-label" });
+      const v = row.createSpan({ cls: "ledgr-keystat-value" });
+      v.createSpan({ text: value, cls: tone ?? "" });
+      if (sub) v.createSpan({ text: ` · ${sub}`, cls: "ledgr-keystat-sub" });
     };
-    const start = r.days[0]?.balance ?? 0;
-    const startBefore = start - (r.days[0]?.events ?? []).reduce((s, e) => s + e.amount, 0);
-    stat("Available now", this.fmt(startBefore), "bank + cash accounts");
-    stat("Lowest point", this.fmt(r.low.balance), this.dateLabel(r.low.date), r.low.balance < 0 ? "neg" : undefined);
-    const last = r.days[r.days.length - 1];
-    const diff = r.endBalance - startBefore;
-    stat(`On ${last ? this.dateLabel(last.date, true) : "—"}`, this.fmt(r.endBalance),
-      `${diff >= 0 ? "+" : "−"}${this.fmt(Math.abs(diff))} vs now`, diff >= 0 ? "pos" : "neg");
+    stat("Now", this.fmt(start));
+    stat("Income", tot.income ? `+${this.fmt(tot.income)}` : "—", tot.income ? "is-pos" : undefined);
+    stat("Lowest", this.fmt(r.low.balance), r.low.balance < 0 ? "is-neg" : undefined, window.moment(r.low.date).format("D MMM"));
+    stat("Fixed bills", tot.fixed ? `−${this.fmt(tot.fixed)}` : "—");
+    stat("Highest", this.fmt(high.balance), undefined, window.moment(high.date).format("D MMM"));
+    stat("Planned", tot.planned ? `−${this.fmt(tot.planned)}` : "—");
+    stat("End", this.fmt(r.endBalance));
+    stat("Budgets", tot.variable ? `−${this.fmt(tot.variable)}` : "—");
   }
 
   // ── Chart ──────────────────────────────────────────────────────────────────
@@ -203,19 +247,18 @@ export class ProjectionView extends ItemView {
     if (days.length < 2) return;
 
     const W = Math.max(280, wrap.clientWidth || 640);
-    const H = 220;
-    const pad = { top: 16, right: 12, bottom: 26, left: 12 };
+    const H = 260;
+    const pad = { top: 12, right: 56, bottom: 24, left: 0 };
     const iw = W - pad.left - pad.right;
     const ih = H - pad.top - pad.bottom;
 
     const vals = days.map((d) => this.v(d.balance));
-    const lo = Math.min(...vals);
-    const hi = Math.max(...vals);
-    let min = lo > 0 ? Math.max(0, lo - (hi - lo) * 0.25) : lo - (hi - lo) * 0.08;
-    let max = hi;
-    if (max === min) { max += 1; min -= 1; }
-    const span = max - min;
-    max += span * 0.08;
+    const startVal = this.v(this.startBalance(this.result));
+    const lo = Math.min(...vals, startVal);
+    const hi = Math.max(...vals, startVal);
+    const scale = niceScale(lo, hi, 4);
+    const min = scale.min, max = scale.max;
+    const up = vals[vals.length - 1] >= startVal;
 
     const x = (i: number) => pad.left + (i / (days.length - 1)) * iw;
     const y = (val: number) => pad.top + (1 - (val - min) / (max - min)) * ih;
@@ -224,7 +267,7 @@ export class ProjectionView extends ItemView {
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     svg.setAttribute("width", String(W));
     svg.setAttribute("height", String(H));
-    svg.classList.add("ledgr-proj-svg");
+    svg.classList.add("ledgr-proj-svg", up ? "is-up" : "is-down");
     wrap.appendChild(svg);
     const el = (tag: string, attrs: Record<string, string | number>, cls?: string) => {
       const n = document.createElementNS(SVG_NS, tag);
@@ -234,86 +277,102 @@ export class ProjectionView extends ItemView {
       return n;
     };
 
-    // Month gridlines + labels
+    // Gradient fill under the line
+    const gradId = `ledgr-proj-grad-${Math.random().toString(36).slice(2, 8)}`;
+    const defs = el("defs", {});
+    const grad = document.createElementNS(SVG_NS, "linearGradient");
+    grad.setAttribute("id", gradId);
+    grad.setAttribute("x1", "0"); grad.setAttribute("y1", "0"); grad.setAttribute("x2", "0"); grad.setAttribute("y2", "1");
+    [["0%", "0.22"], ["100%", "0"]].forEach(([off, op]) => {
+      const st = document.createElementNS(SVG_NS, "stop");
+      st.setAttribute("offset", off);
+      st.setAttribute("stop-opacity", op);
+      st.classList.add("ledgr-proj-stop");
+      grad.appendChild(st);
+    });
+    defs.appendChild(grad);
+
+    // Horizontal guides at nice values, labels on the right (Stocks-style)
+    scale.ticks.forEach((t) => {
+      el("line", { x1: pad.left, x2: pad.left + iw, y1: y(t), y2: y(t) }, "ledgr-proj-hgrid");
+      const lab = el("text", { x: W - 4, y: y(t) + 4, "text-anchor": "end" }, "ledgr-proj-axis");
+      lab.textContent = compactNumber(t);
+    });
+
+    // Month labels (+ today's date at the left edge)
+    const first = el("text", { x: pad.left + 2, y: H - 6, "text-anchor": "start" }, "ledgr-proj-axis");
+    first.textContent = window.moment(days[0].date).format("D MMM");
     days.forEach((d, i) => {
-      if (d.date.endsWith("-01") || i === 0) {
-        el("line", { x1: x(i), x2: x(i), y1: pad.top, y2: pad.top + ih }, "ledgr-proj-grid");
-        const t = el("text", { x: x(i) + 4, y: H - 8 }, "ledgr-proj-axis");
-        t.textContent = window.moment(d.date).format(i === 0 ? "D MMM" : "MMM");
+      if (d.date.endsWith("-01") && i > 5 && i < days.length - 3) {
+        const t = el("text", { x: x(i), y: H - 6, "text-anchor": "middle" }, "ledgr-proj-axis");
+        t.textContent = window.moment(d.date).format(days.length > 200 ? "MMM" : "MMM");
+        el("line", { x1: x(i), x2: x(i), y1: pad.top + ih, y2: pad.top + ih + 4 }, "ledgr-proj-tick");
       }
     });
-    // Horizontal guides with value labels (3 levels)
-    for (let k = 1; k <= 3; k++) {
-      const val = min + ((max - min) * k) / 4;
-      el("line", { x1: pad.left, x2: pad.left + iw, y1: y(val), y2: y(val) }, "ledgr-proj-hgrid");
-      const t = el("text", { x: pad.left + 4, y: y(val) - 4 }, "ledgr-proj-axis");
-      t.textContent = formatCurrency(val, this.viewCurrency);
-    }
-    // Zero line
+
+    // Starting balance: dotted reference line (like "previous close")
+    el("line", { x1: pad.left, x2: pad.left + iw, y1: y(startVal), y2: y(startVal) }, "ledgr-proj-ref");
     if (min < 0 && max > 0) el("line", { x1: pad.left, x2: pad.left + iw, y1: y(0), y2: y(0) }, "ledgr-proj-zero");
 
     // Area + line
     const pts = vals.map((val, i) => `${x(i).toFixed(1)},${y(val).toFixed(1)}`);
-    el("path", { d: `M${pts[0]} L${pts.join(" L")} L${x(vals.length - 1).toFixed(1)},${pad.top + ih} L${x(0).toFixed(1)},${pad.top + ih} Z` }, "ledgr-proj-area");
+    const area = el("path", { d: `M${pts[0]} L${pts.join(" L")} L${x(vals.length - 1).toFixed(1)},${pad.top + ih} L${x(0).toFixed(1)},${pad.top + ih} Z` }, "ledgr-proj-area");
+    area.style.fill = `url(#${gradId})`; // inline so the theme's fill rule can't override it
     el("path", { d: `M${pts.join(" L")}` }, "ledgr-proj-line");
 
-    // Event markers (income / bills / planned — not daily budget)
+    // Markers: income + planned only (bills would clutter)
     days.forEach((d, i) => {
-      const big = d.events.filter((e) => e.kind !== "budget");
-      if (big.length === 0) return;
-      if (big.some((e) => e.kind === "planned")) {
-        el("circle", { cx: x(i), cy: y(vals[i]), r: 4.5 }, "ledgr-proj-dot-planned");
-      } else if (big.some((e) => e.kind === "income")) {
-        el("circle", { cx: x(i), cy: y(vals[i]), r: 4 }, "ledgr-proj-dot-in");
-      } else {
-        el("circle", { cx: x(i), cy: y(vals[i]), r: 2 }, "ledgr-proj-dot-out");
-      }
+      if (d.events.some((e) => e.kind === "planned")) el("circle", { cx: x(i), cy: y(vals[i]), r: 4 }, "ledgr-proj-dot-planned");
+      else if (d.events.some((e) => e.kind === "income")) el("circle", { cx: x(i), cy: y(vals[i]), r: 3.5 }, "ledgr-proj-dot-in");
     });
 
-    // Low point
-    const lowIdx = days.findIndex((d) => d.date === this.result!.low.date);
-    if (lowIdx >= 0) el("circle", { cx: x(lowIdx), cy: y(vals[lowIdx]), r: 5 }, "ledgr-proj-dot-low");
-
-    // Hover
+    // Hover: crosshair + dot; the hero number follows the cursor
     const cursor = el("line", { x1: 0, x2: 0, y1: pad.top, y2: pad.top + ih }, "ledgr-proj-cursor");
+    const knob = el("circle", { cx: 0, cy: 0, r: 5 }, "ledgr-proj-knob");
     cursor.setAttribute("visibility", "hidden");
-    const tip = wrap.createDiv("ledgr-proj-tip");
-    tip.addClass("ledgr-hidden");
+    knob.setAttribute("visibility", "hidden");
+    const note = this.contentEl.querySelector<HTMLElement>(".ledgr-proj-daynote");
+    const showDay = (d: TimelineDay | null) => {
+      if (!note) return;
+      note.empty();
+      const evs = (d?.events ?? []).filter((e) => e.kind !== "budget");
+      if (!d || evs.length === 0) { note.removeClass("is-visible"); return; }
+      note.addClass("is-visible");
+      evs.forEach((e) => {
+        const chip = note.createSpan("ledgr-proj-chip");
+        chip.createSpan({ text: e.label });
+        chip.createSpan({ text: ` ${this.fmtSigned(e.amount)}`, cls: e.amount >= 0 ? "is-pos" : "is-neg" });
+      });
+    };
     const showAt = (clientX: number) => {
       const rect = svg.getBoundingClientRect();
       const px = ((clientX - rect.left) / rect.width) * W;
       const i = Math.max(0, Math.min(days.length - 1, Math.round(((px - pad.left) / iw) * (days.length - 1))));
-      const d: TimelineDay = days[i];
       cursor.setAttribute("x1", String(x(i))); cursor.setAttribute("x2", String(x(i)));
+      knob.setAttribute("cx", String(x(i))); knob.setAttribute("cy", String(y(vals[i])));
       cursor.setAttribute("visibility", "visible");
-      tip.empty();
-      tip.createDiv({ text: this.dateLabel(d.date, true), cls: "ledgr-proj-tip-date" });
-      tip.createDiv({ text: this.fmt(d.balance), cls: "ledgr-proj-tip-bal" });
-      d.events.filter((e) => e.kind !== "budget").forEach((e) => {
-        const r = tip.createDiv("ledgr-proj-tip-row");
-        r.createSpan({ text: e.label });
-        r.createSpan({ text: this.fmtSigned(e.amount), cls: e.amount >= 0 ? "is-pos" : "is-neg" });
-      });
-      tip.removeClass("ledgr-hidden");
-      const left = (x(i) / W) * rect.width;
-      tip.style.left = `${Math.min(Math.max(left, 70), rect.width - 70)}px`;
+      knob.setAttribute("visibility", "visible");
+      this.updateHero(days[i]);
+      showDay(days[i]);
     };
-    const legend = wrap.createDiv("ledgr-proj-legend");
-    legend.createSpan({ text: "Income", cls: "lg-in" });
-    legend.createSpan({ text: "Planned expense", cls: "lg-planned" });
-    legend.createSpan({ text: "Lowest point", cls: "lg-low" });
-
+    const hide = () => {
+      cursor.setAttribute("visibility", "hidden");
+      knob.setAttribute("visibility", "hidden");
+      this.updateHero(null);
+      showDay(null);
+    };
     svg.addEventListener("mousemove", (e) => showAt(e.clientX));
+    svg.addEventListener("mouseleave", hide);
     svg.addEventListener("touchstart", (e) => showAt(e.touches[0].clientX), { passive: true });
     svg.addEventListener("touchmove", (e) => showAt(e.touches[0].clientX), { passive: true });
-    svg.addEventListener("mouseleave", () => { cursor.setAttribute("visibility", "hidden"); tip.addClass("ledgr-hidden"); });
+    svg.addEventListener("touchend", hide);
   }
 
   // ── Monthly table ──────────────────────────────────────────────────────────
 
   private renderMonths(parent: HTMLElement, r: TimelineResult) {
-    const sec = parent.createDiv("ledgr-card");
-    sec.createEl("h3", { text: "By month", cls: "ledgr-card-title" });
+    const sec = parent.createDiv("ledgr-proj-section");
+    sec.createEl("h3", { text: "By month", cls: "ledgr-proj-section-title" });
     const table = sec.createEl("table", { cls: "ledgr-proj-table" });
     const head = table.createEl("thead").createEl("tr");
     ["", "Income", "Fixed", "Planned", "Budgets", "Left over", "End balance"].forEach((h) => head.createEl("th", { text: h }));
@@ -336,8 +395,8 @@ export class ProjectionView extends ItemView {
   // ── Upcoming list ──────────────────────────────────────────────────────────
 
   private renderUpcoming(parent: HTMLElement, r: TimelineResult) {
-    const sec = parent.createDiv("ledgr-card");
-    sec.createEl("h3", { text: "Coming up", cls: "ledgr-card-title" });
+    const sec = parent.createDiv("ledgr-proj-section");
+    sec.createEl("h3", { text: "Coming up", cls: "ledgr-proj-section-title" });
     const list = r.events;
     if (list.length === 0) {
       sec.createEl("p", { text: "Nothing scheduled. Add recurring bills, expected income, or plan an expense with a future date.", cls: "ledgr-muted" });
@@ -371,8 +430,8 @@ export class ProjectionView extends ItemView {
 
   private renderIncomeEditor(parent: HTMLElement) {
     const s = this.plugin.settings;
-    const sec = parent.createDiv("ledgr-card");
-    sec.createEl("h3", { text: "Expected income", cls: "ledgr-card-title" });
+    const sec = parent.createDiv("ledgr-proj-section");
+    sec.createEl("h3", { text: "Expected income", cls: "ledgr-proj-section-title" });
     sec.createEl("p", {
       text: "Used for the projection until you log the real amount. When it arrives, tap Log and enter the exact figure.",
       cls: "ledgr-muted",

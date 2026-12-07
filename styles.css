@@ -4820,3 +4820,176 @@ tr.pending-delete {
   content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%;
   background: var(--ledgr-red); margin-right: 8px; vertical-align: 2px;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Ledgr FX v2 — cleaner layer (Apple-ish): fewer boxes, more whitespace,
+   hairline separators, ghost buttons, consistent 8pt rhythm.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* Tabs: only the active one gets a surface */
+.ledgr-top-tabs .ledgr-top-tab:not(.active) {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.ledgr-top-tabs { margin-bottom: 16px; }
+
+/* Header buttons: ghost by default, solid only for the primary action */
+:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection)
+  .ledgr-btn-row :is(button, .ledgr-budget-btn):not(.mod-cta) {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--text-muted);
+  padding: 6px 10px;
+}
+:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection)
+  .ledgr-btn-row :is(button, .ledgr-budget-btn):not(.mod-cta):hover {
+  background: var(--background-modifier-hover) !important;
+  color: var(--text-normal);
+}
+.ledgr-btn-row { gap: 4px; align-items: center; }
+.ledgr-log-btn.mod-cta { padding: 6px 14px; border-radius: 999px !important; }
+
+/* Currency toggle → small segmented control */
+.ledgr-currency-row {
+  display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px;
+  background: var(--background-modifier-hover);
+}
+.ledgr-currency-row .ledgr-currency-btn { padding: 3px 10px; border-radius: 7px !important; }
+.ledgr-currency-row .ledgr-currency-btn.active {
+  background: var(--background-primary); box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+}
+.ledgr-segmented-sm button { padding: 3px 10px; font-size: 12px; }
+
+/* Month navigation: breathing room, borderless arrows */
+.ledgr-month-row { margin: 8px 0 20px; gap: 6px; }
+.ledgr-month-row button {
+  border: none !important; background: transparent !important; box-shadow: none !important;
+  width: 30px; height: 30px; border-radius: 50% !important; color: var(--text-muted);
+}
+.ledgr-month-row button:hover { background: var(--background-modifier-hover) !important; color: var(--text-normal); }
+.ledgr-month-label { font-size: 20px; font-weight: 700; letter-spacing: -0.01em !important; padding: 0 4px; }
+
+/* Cards: lighter surface, consistent spacing */
+.ledgr-card, .ledgr-edit-card, .ledgr-stat, .ledgr-upcoming-payments {
+  background: var(--background-secondary);
+  border-radius: 16px;
+}
+.ledgr-cards { gap: 12px; margin-bottom: 20px; }
+.ledgr-card { padding: 18px 20px; }
+.ledgr-card-value { font-size: 28px; font-weight: 650; line-height: 1.15; margin-top: 4px; }
+[class*="ledgr-"] :is(em, i), .ledgr-card-sub, .ledgr-meta { font-style: normal !important; }
+.ledgr-month-plan { margin-bottom: 12px; }
+.ledgr-plan-value { font-size: 22px; font-weight: 650; }
+.ledgr-plan-bar { height: 4px; margin-top: 16px; }
+
+/* Savings-rate gauge: number inside, caption below */
+.ledgr-gauge-aside { width: 150px; padding-top: 0; justify-content: center; }
+.ledgr-gauge-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.ledgr-gauge-ring { position: relative; width: 104px; height: 104px; }
+.ledgr-gauge-ring .ledgr-gauge-svg { width: 104px; max-width: 104px; height: 104px; display: block; }
+.ledgr-gauge-track, .ledgr-gauge-fill { stroke-width: 6; }
+.ledgr-gauge-center { gap: 0; }
+.ledgr-gauge-value { font-size: 22px; font-weight: 700; }
+.ledgr-gauge-caption { display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.3; }
+.ledgr-gauge-caption .ledgr-gauge-label { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+.ledgr-gauge-caption .ledgr-gauge-subtitle { font-size: 11px; color: var(--text-faint); text-transform: none; margin: 0; }
+
+/* Section headings outside cards */
+.ledgr-section-header h3, .ledgr-section > h3, .ledgr-proj-section-title {
+  font-size: 17px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em !important;
+  margin: 0 0 10px !important;
+  color: var(--text-normal);
+}
+
+/* ─── Projection v2 (Stocks-style) ─────────────────────────────────────── */
+.ledgr-projection { max-width: 860px; }
+.ledgr-proj-hero { margin: 4px 0 14px; }
+.ledgr-proj-hero-label { font-size: 13px; color: var(--text-muted); font-weight: 500; }
+.ledgr-proj-hero-value {
+  font-size: 40px; font-weight: 700; letter-spacing: -0.03em !important; line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.ledgr-proj-hero-change { font-size: 15px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.ledgr-proj-hero-when { color: var(--text-muted); font-weight: 400; }
+
+.ledgr-proj-options { margin: 0 0 8px; }
+.ledgr-proj-periods { flex: 1; max-width: 360px; display: flex; }
+.ledgr-proj-periods button { flex: 1; }
+
+.ledgr-switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; color: var(--text-muted); }
+.ledgr-switch input { position: absolute; opacity: 0; pointer-events: none; }
+.ledgr-switch-track {
+  position: relative; width: 34px; height: 20px; border-radius: 999px;
+  background: var(--background-modifier-border); transition: background 0.15s;
+}
+.ledgr-switch-track::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.25); transition: transform 0.15s;
+}
+.ledgr-switch input:checked + .ledgr-switch-track { background: var(--ledgr-green); }
+.ledgr-switch input:checked + .ledgr-switch-track::after { transform: translateX(14px); }
+
+.ledgr-projection .ledgr-proj-chart {
+  background: none; padding: 0; border-radius: 0; margin: 0; min-height: 260px; overflow: visible;
+}
+.ledgr-proj-svg { cursor: crosshair; }
+.ledgr-proj-svg.is-up   { --proj-color: var(--ledgr-green); }
+.ledgr-proj-svg.is-down { --proj-color: var(--ledgr-red); }
+.ledgr-proj-svg .ledgr-proj-line { stroke: var(--proj-color); stroke-width: 2; }
+.ledgr-proj-stop { stop-color: var(--proj-color); }
+.ledgr-proj-svg .ledgr-proj-area { opacity: 1; }
+.ledgr-proj-hgrid { stroke: var(--background-modifier-border); stroke-dasharray: none; stroke-width: 1; opacity: 0.7; }
+.ledgr-proj-ref { stroke: var(--text-faint); stroke-width: 1; stroke-dasharray: 1 4; stroke-linecap: round; }
+.ledgr-proj-tick { stroke: var(--text-faint); stroke-width: 1; }
+.ledgr-proj-axis { fill: var(--text-faint); font-size: 11px; paint-order: normal; stroke: none; font-variant-numeric: tabular-nums; }
+.ledgr-proj-knob { fill: var(--proj-color); stroke: var(--background-primary); stroke-width: 2.5; }
+.ledgr-proj-cursor { stroke: var(--text-faint); stroke-width: 1; }
+.ledgr-proj-dot-in { fill: var(--ledgr-green); stroke: var(--background-primary); stroke-width: 2; }
+.ledgr-proj-dot-planned { fill: var(--background-primary); stroke: var(--text-normal); stroke-width: 2; }
+
+.ledgr-proj-daynote {
+  min-height: 28px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+  opacity: 0; transition: opacity 0.1s; margin: 4px 0 8px;
+}
+.ledgr-proj-daynote.is-visible { opacity: 1; }
+.ledgr-proj-chip {
+  font-size: 12px; padding: 3px 10px; border-radius: 999px; background: var(--background-modifier-hover);
+}
+
+/* Key statistics: two columns of label ─ value rows with hairlines */
+.ledgr-keystats {
+  display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px;
+  border-top: 1px solid var(--background-modifier-border);
+  margin: 4px 0 32px;
+}
+.ledgr-keystat {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding: 10px 0; border-bottom: 1px solid var(--background-modifier-border); font-size: 13px;
+}
+.ledgr-keystat-label { color: var(--text-muted); }
+.ledgr-keystat-value { font-weight: 600; font-variant-numeric: tabular-nums; }
+.ledgr-keystat-sub { color: var(--text-faint); font-weight: 400; }
+
+.ledgr-proj-section { margin: 0 0 32px; }
+.ledgr-proj-section .ledgr-muted { margin: -4px 0 10px; }
+.ledgr-proj-table th { border-bottom: 1px solid var(--background-modifier-border); padding-top: 0; }
+.ledgr-proj-table td { border-bottom: 1px solid var(--background-modifier-border); }
+.ledgr-proj-event { padding: 11px 0; }
+.ledgr-proj-event-date { font-variant-numeric: tabular-nums; }
+.ledgr-income-row .ledgr-inline-input { background: var(--background-secondary); border-color: transparent; }
+
+@media (max-width: 600px) {
+  .ledgr-proj-hero-value { font-size: 32px; }
+  .ledgr-keystats { grid-template-columns: 1fr; }
+  .ledgr-proj-periods { max-width: none; }
+  .ledgr-proj-options { flex-wrap: wrap; }
+}
+/* No italics anywhere in the plugin UI */
+:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection, .modal-content) [class*="ledgr-"] {
+  font-style: normal !important;
+}
+.ledgr-card-subtitle { color: var(--text-faint); font-size: 12px; margin-top: 4px; }
+.ledgr-income-row .ledgr-inline-input { border: 1px solid var(--background-modifier-border) !important; background: var(--background-primary) !important; }
