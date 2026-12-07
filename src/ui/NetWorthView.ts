@@ -152,7 +152,6 @@ export class NetWorthView extends ItemView {
       { key: "dashboard",  label: "Dashboard",  viewType: "ledgr-dashboard" },
       { key: "networth",   label: "Net Worth",   viewType: "ledgr-networth" },
       { key: "statements", label: "Statements",  viewType: "ledgr-statements" },
-      { key: "standing",   label: "Standing",    viewType: "ledgr-standing" },
       { key: "calendar",   label: "Calendar",    viewType: "ledgr-calendar" },
     ].forEach(({ key, label, viewType }) => {
       const isActive = key === "networth";

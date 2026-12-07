@@ -101,7 +101,6 @@ export class DashboardView extends ItemView {
       { key: "dashboard",  label: "Dashboard",  viewType: "ledgr-dashboard" },
       { key: "networth",   label: "Net Worth",   viewType: "ledgr-networth" },
       { key: "statements", label: "Statements",  viewType: "ledgr-statements" },
-      { key: "standing",   label: "Standing",    viewType: "ledgr-standing" },
       { key: "calendar",   label: "Calendar",    viewType: "ledgr-calendar" },
     ];
     tabPages.forEach(({ key, label, viewType }) => {
@@ -391,10 +390,6 @@ export class DashboardView extends ItemView {
     // Monthly trend — last 6 months
     await this.renderTrendSection(contentEl);
 
-    // Standing tab discovery nudge — show once after first closed month with data
-    if (!this.plugin.settings.standingNudgeDismissed && summary.totalIncome > 0 && summary.totalExpenses > 0 && !this.isLiveMonth) {
-      this.renderStandingNudge(contentEl);
-    }
 
     } finally {
       this.isRendering = false;
@@ -1039,25 +1034,6 @@ export class DashboardView extends ItemView {
     setBtn.onclick = () => void doSet();
     inp.onkeydown = (e) => { if (e.key === "Enter") void doSet(); };
     cancelLink.onclick = () => { form.addClass("ledgr-hidden"); link.removeClass("ledgr-hidden"); };
-  }
-
-  renderStandingNudge(parent: HTMLElement) {
-    const nudge = parent.createDiv("ledgr-rate-banner ledgr-nudge-banner");
-    nudge.createSpan({ text: "See how your finances score across 6 behavioral pillars." });
-    const link = nudge.createEl("a", { text: " See your Standing →", cls: "ledgr-rate-banner-link" });
-    link.onclick = async () => {
-      this.plugin.settings.standingNudgeDismissed = true;
-      await this.plugin.saveSettings();
-      nudge.remove();
-      const { STANDING_VIEW_TYPE } = await import("./StandingView");
-      void this.plugin.openView(STANDING_VIEW_TYPE);
-    };
-    const dismiss = nudge.createEl("a", { text: " Dismiss", cls: "ledgr-rate-banner-link" });
-    dismiss.onclick = async () => {
-      this.plugin.settings.standingNudgeDismissed = true;
-      await this.plugin.saveSettings();
-      nudge.remove();
-    };
   }
 
   renderOpexCapex(parent: HTMLElement, summary: ReturnType<typeof summarize>, budgetConfig: BudgetConfig) {
