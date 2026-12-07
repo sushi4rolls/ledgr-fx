@@ -4430,3 +4430,393 @@ tr.pending-delete {
 /* Wider modal so all 7 columns fit on desktop */
 .modal.ledgr-bulk-modal { width: min(1080px, 95vw); max-width: 95vw; }
 
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Ledgr FX — minimal / modern theme layer
+   Sits on top of the original stylesheet: soft surfaces, rounded corners,
+   sentence-case labels, one neutral accent, semantic green/red only.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection,
+.ledgr-quick-capture, .ledgr-config-modal, .ledgr-bulk-obligations, .modal-content {
+  --ledgr-accent:          var(--text-normal);
+  --ledgr-accent-muted:    var(--text-muted);
+  --ledgr-rule:            var(--background-modifier-border);
+  --ledgr-surface:         transparent;
+  --ledgr-surface-raised:  var(--background-secondary);
+  --ledgr-green:           #1f9d6b;
+  --ledgr-red:             #d4454f;
+  --ledgr-blue:            #4f7cff;
+  --ledgr-radius-sm:       6px;
+  --ledgr-radius:          8px;
+  --ledgr-radius-md:       10px;
+  --ledgr-radius-lg:       14px;
+  --ledgr-text:            var(--text-normal);
+  --ledgr-text-secondary:  var(--text-muted);
+  --ledgr-text-faint:      var(--text-faint);
+  --ledgr-spacing-xs:      4px;
+  --ledgr-spacing-sm:      8px;
+  --ledgr-spacing-md:      16px;
+  --ledgr-spacing-lg:      24px;
+  --ledgr-spacing-xl:      40px;
+  --ledgr-font-label:      12px;
+  --ledgr-font-sm:         13px;
+  --ledgr-font-body:       14px;
+}
+.theme-dark :is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection,
+.ledgr-quick-capture, .ledgr-config-modal, .ledgr-bulk-obligations, .modal-content) {
+  --ledgr-accent:          var(--text-normal);
+  --ledgr-accent-muted:    var(--text-muted);
+  --ledgr-rule:            var(--background-modifier-border);
+  --ledgr-green:           #3ccf91;
+  --ledgr-red:             #ff6b75;
+  --ledgr-surface-raised:  var(--background-secondary);
+}
+
+/* Typography: no small caps, no tracking, no all-caps */
+[class*="ledgr-"], [class*="ledgr-"] * {
+  font-variant-caps: normal;
+  text-transform: none;
+}
+:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection) {
+  font-family: var(--font-interface);
+  font-variant-numeric: tabular-nums;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+:is(.ledgr-card-label, .ledgr-section h3, .ledgr-section-header h3, .ledgr-top-tab, .ledgr-month-label,
+    .ledgr-bulk-col-header, .ledgr-stat-label, .ledgr-card-title) {
+  letter-spacing: 0 !important;
+}
+
+/* Section headings — quiet, sentence case */
+.ledgr-section-header { border-left: none; padding-left: 0; }
+.ledgr-section-header h3, .ledgr-section h3, .ledgr-card-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-normal);
+  margin: 0 0 12px;
+}
+.ledgr-section { margin-bottom: 28px; }
+
+/* Sticky zone + tabs as a segmented pill */
+.ledgr-sticky-zone {
+  border-bottom: none;
+  padding: 8px 0 12px;
+  background: var(--background-primary);
+}
+.ledgr-top-tabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: none;
+  border-radius: 12px;
+  background: var(--background-modifier-hover);
+  margin-bottom: 14px;
+  max-width: 100%;
+  -webkit-mask-image: none; mask-image: none;
+}
+.ledgr-top-tab {
+  border: none !important;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 1;
+  color: var(--text-muted);
+}
+.ledgr-top-tab:hover { color: var(--text-normal); background: var(--background-modifier-hover); }
+.ledgr-top-tab.active {
+  background: var(--background-primary);
+  color: var(--text-normal);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.08), 0 0 0 0.5px var(--background-modifier-border);
+}
+
+/* Buttons */
+:is(.ledgr-budget-btn, .ledgr-log-btn, .ledgr-currency-btn, .ledgr-del-btn, .ledgr-month-row button) {
+  border-radius: var(--ledgr-radius) !important;
+  font-size: 13px;
+  letter-spacing: 0;
+  box-shadow: none;
+}
+.ledgr-budget-btn {
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-primary);
+  color: var(--text-normal);
+  padding: 5px 12px;
+}
+.ledgr-budget-btn:hover { background: var(--background-modifier-hover); border-color: var(--background-modifier-border-hover); }
+.ledgr-log-btn.mod-cta, .modal button.mod-cta,
+:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection) .mod-cta {
+  background: var(--text-normal) !important;
+  border-color: var(--text-normal) !important;
+  color: var(--background-primary) !important;
+  font-weight: 600;
+}
+.ledgr-currency-btn {
+  border: none;
+  background: transparent;
+  padding: 4px 10px;
+  color: var(--text-muted);
+}
+.ledgr-currency-btn.active {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+  border: none;
+}
+.ledgr-month-row button { border: 1px solid var(--background-modifier-border); }
+.ledgr-month-label { font-size: 15px; font-weight: 600; }
+.ledgr-link-btn {
+  background: none; border: none; box-shadow: none; padding: 0; cursor: pointer;
+  color: var(--text-accent); font-size: 13px;
+}
+.ledgr-link-btn:hover { text-decoration: underline; }
+
+/* Inputs */
+.ledgr-inline-input, .ledgr-config-modal input, .ledgr-quick-capture input, .ledgr-quick-capture select {
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--ledgr-radius);
+  background: var(--background-primary);
+  padding: 6px 10px;
+}
+.ledgr-inline-input:focus, .ledgr-inline-input:focus-visible {
+  border-color: var(--text-muted);
+  box-shadow: 0 0 0 3px var(--background-modifier-hover);
+}
+
+/* Cards: soft surfaces, no rules */
+.ledgr-card, .ledgr-edit-card {
+  background: var(--background-secondary);
+  border: none !important;
+  border-radius: var(--ledgr-radius-lg);
+  padding: 16px 18px;
+}
+.ledgr-cards { gap: 12px; }
+.ledgr-card-label { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+.ledgr-card-value { font-size: clamp(1.1em, 3.5vw, 1.6em); font-weight: 600; letter-spacing: -0.02em; }
+.ledgr-bearing-rule-thin, .ledgr-bearing-rule-double { display: none; }
+.ledgr-rate-banner {
+  border: none;
+  border-radius: var(--ledgr-radius-md);
+  background: var(--background-modifier-hover);
+}
+
+/* Toggle groups */
+.ledgr-toggle-group { border-radius: var(--ledgr-radius); overflow: hidden; }
+.ledgr-toggle-btn.active { background: var(--text-normal) !important; color: var(--background-primary) !important; }
+
+/* Tables */
+:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection) table {
+  border-collapse: collapse;
+}
+:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection) :is(th, td) {
+  border-left: none !important;
+  border-right: none !important;
+}
+:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection) th {
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* ─── Shared stat tiles ────────────────────────────────────────────────── */
+.ledgr-stat-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin: 4px 0 16px;
+}
+.ledgr-stat {
+  background: var(--background-secondary);
+  border-radius: var(--ledgr-radius-lg);
+  padding: 14px 16px;
+}
+.ledgr-stat-label { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+.ledgr-stat-value { font-size: 22px; font-weight: 650; letter-spacing: -0.02em; }
+.ledgr-stat-sub { font-size: 12px; color: var(--text-faint); margin-top: 2px; }
+:is(.ledgr-stat-value, .ledgr-plan-value, td, div, span).is-pos { color: var(--ledgr-green); }
+:is(.ledgr-stat-value, .ledgr-plan-value, td, div, span).is-neg { color: var(--ledgr-red); }
+.ledgr-muted { color: var(--text-muted); font-size: 13px; }
+
+/* ─── Month plan card (dashboard) ──────────────────────────────────────── */
+.ledgr-month-plan { margin-bottom: 20px; }
+.ledgr-card-head { display: flex; justify-content: space-between; align-items: baseline; }
+.ledgr-plan-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.ledgr-plan-value { font-size: 18px; font-weight: 600; }
+.ledgr-plan-bar {
+  display: flex;
+  height: 6px;
+  border-radius: 6px;
+  overflow: hidden;
+  margin-top: 14px;
+  background: var(--background-modifier-border);
+}
+.ledgr-plan-seg.is-fixed  { background: var(--text-muted); }
+.ledgr-plan-seg.is-budget { background: var(--text-faint); }
+.ledgr-plan-seg.is-left   { background: var(--ledgr-green); }
+@media (max-width: 600px) {
+  .ledgr-plan-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ─── Projection view ──────────────────────────────────────────────────── */
+.ledgr-proj-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.ledgr-segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--background-modifier-hover);
+}
+.ledgr-segmented button {
+  border: none; box-shadow: none; background: transparent;
+  padding: 4px 12px; border-radius: 7px; font-size: 13px; color: var(--text-muted); cursor: pointer;
+}
+.ledgr-segmented button.active {
+  background: var(--background-primary); color: var(--text-normal); font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+}
+.ledgr-proj-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-muted); cursor: pointer; }
+.ledgr-proj-empty, .ledgr-proj-warning {
+  background: var(--background-modifier-hover);
+  border-radius: var(--ledgr-radius-md);
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+.ledgr-proj-warning { color: var(--ledgr-red); }
+
+.ledgr-proj-chart {
+  position: relative;
+  background: var(--background-secondary);
+  border-radius: var(--ledgr-radius-lg);
+  padding: 8px 4px 0;
+  margin-bottom: 16px;
+  min-height: 228px;
+  overflow: hidden;
+}
+.ledgr-proj-svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+.ledgr-proj-grid { stroke: var(--background-modifier-border); stroke-width: 1; }
+.ledgr-proj-zero { stroke: var(--ledgr-red); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.6; }
+.ledgr-proj-axis { fill: var(--text-faint); font-size: 11px; font-family: var(--font-interface); }
+.ledgr-proj-line { fill: none; stroke: var(--text-normal); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.ledgr-proj-area { fill: var(--text-normal); opacity: 0.06; }
+.ledgr-proj-hgrid { stroke: var(--background-modifier-border); stroke-width: 1; stroke-dasharray: 2 4; }
+.ledgr-proj-dot-in  { fill: var(--ledgr-green); stroke: var(--background-secondary); stroke-width: 2; }
+.ledgr-proj-dot-out { fill: var(--text-faint); }
+.ledgr-proj-dot-planned { fill: var(--background-secondary); stroke: var(--ledgr-red); stroke-width: 2; }
+.ledgr-proj-dot-low { fill: var(--ledgr-red); stroke: var(--background-secondary); stroke-width: 2; }
+.ledgr-proj-cursor { stroke: var(--text-faint); stroke-width: 1; }
+.ledgr-proj-tip {
+  position: absolute;
+  top: 8px;
+  transform: translateX(-50%);
+  min-width: 140px;
+  max-width: 240px;
+  background: var(--background-primary);
+  border-radius: 10px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.12), 0 0 0 0.5px var(--background-modifier-border);
+  padding: 8px 10px;
+  font-size: 12px;
+  pointer-events: none;
+}
+.ledgr-proj-tip-date { color: var(--text-muted); }
+.ledgr-proj-tip-bal { font-size: 15px; font-weight: 650; margin: 2px 0 4px; }
+.ledgr-proj-tip-row { display: flex; justify-content: space-between; gap: 10px; }
+
+.ledgr-projection .ledgr-card { margin-bottom: 16px; }
+.ledgr-proj-table { width: 100%; font-size: 13px; }
+.ledgr-proj-table th, .ledgr-proj-table td { padding: 8px 6px; text-align: right; border-bottom: 1px solid var(--background-modifier-border); }
+.ledgr-proj-table th:first-child, .ledgr-proj-table td:first-child { text-align: left; }
+.ledgr-proj-table tr:last-child td { border-bottom: none; }
+.ledgr-proj-month { font-weight: 500; }
+.ledgr-proj-strong { font-weight: 650; }
+@media (max-width: 600px) {
+  .ledgr-proj-table th:nth-child(4), .ledgr-proj-table td:nth-child(4),
+  .ledgr-proj-table th:nth-child(5), .ledgr-proj-table td:nth-child(5) { display: none; }
+}
+
+.ledgr-proj-events { display: flex; flex-direction: column; }
+.ledgr-proj-event {
+  display: grid;
+  grid-template-columns: 56px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+.ledgr-proj-event:last-of-type { border-bottom: none; }
+.ledgr-proj-event-date { font-size: 12px; color: var(--text-muted); }
+.ledgr-proj-event-label { font-size: 14px; }
+.ledgr-proj-event-kind { font-size: 11px; color: var(--text-faint); }
+.ledgr-proj-event-amt { text-align: right; font-size: 14px; font-weight: 600; }
+.ledgr-proj-event-amt .ledgr-muted { font-size: 11px; font-weight: 400; }
+.ledgr-proj-events .ledgr-link-btn { margin-top: 8px; align-self: flex-start; }
+
+.ledgr-income-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.ledgr-income-row {
+  display: grid;
+  grid-template-columns: minmax(100px, 1.4fr) minmax(90px, 1fr) 80px 64px auto auto;
+  gap: 8px;
+  align-items: center;
+}
+.ledgr-income-row .ledgr-del-btn { border: none; background: none; color: var(--text-faint); }
+@media (max-width: 600px) {
+  .ledgr-income-row { grid-template-columns: 1fr 1fr; }
+}
+
+/* spacing + mobile refinements */
+:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection) .ledgr-header { margin-bottom: 0; }
+.ledgr-sticky-zone + * { margin-top: 4px; }
+.ledgr-proj-table td, .ledgr-proj-table th { white-space: nowrap; }
+.ledgr-proj-legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-muted); padding: 0 12px 10px; flex-wrap: wrap; }
+.ledgr-proj-legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+.ledgr-proj-legend .lg-in::before { background: var(--ledgr-green); }
+.ledgr-proj-legend .lg-planned::before { border: 2px solid var(--ledgr-red); width: 5px; height: 5px; }
+.ledgr-proj-legend .lg-low::before { background: var(--ledgr-red); }
+@media (max-width: 600px) {
+  .ledgr-stat-row { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .ledgr-stat { padding: 10px 10px; border-radius: 12px; }
+  .ledgr-stat-value { font-size: 16px; }
+  .ledgr-stat-label, .ledgr-stat-sub { font-size: 11px; }
+  .ledgr-proj-table { font-size: 12px; }
+  .ledgr-proj-table th, .ledgr-proj-table td { padding: 7px 3px; }
+  .ledgr-projection .ledgr-card { padding: 14px 12px; }
+}
+.ledgr-proj-axis { paint-order: stroke; stroke: var(--background-secondary); stroke-width: 3px; stroke-linejoin: round; }
+
+/* Normalize remaining old typography (beats higher-specificity originals) */
+:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection, .ledgr-bulk-obligations, .ledgr-quick-capture, .ledgr-config-modal)
+  :is(h2, h3, h4, th, td, label, span, div, button, a) {
+  font-variant-caps: normal !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+}
+:is(.ledgr-stat-value, .ledgr-card-value, .ledgr-plan-value) { letter-spacing: -0.02em !important; }
+
+/* Upcoming payments → soft card with dot indicators */
+.ledgr-upcoming-payments {
+  border: none;
+  border-radius: var(--ledgr-radius-lg);
+  background: var(--background-secondary);
+  padding: 14px 18px;
+}
+.ledgr-upcoming-payments-title { font-size: 13px; font-weight: 600; color: var(--text-normal); margin-bottom: 6px; }
+.ledgr-payment-due-row { border-bottom: 1px solid var(--background-modifier-border); }
+.ledgr-payment-due-row.ledgr-payment-due-urgent { border-left: none; padding-left: 0; }
+.ledgr-payment-due-row.ledgr-payment-due-urgent .ledgr-payment-due-name::before {
+  content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--ledgr-red); margin-right: 8px; vertical-align: 2px;
+}

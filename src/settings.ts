@@ -31,6 +31,9 @@ export interface LedgrSettings {
   autoFetchRates: boolean;           // fetch ECB rates automatically (Frankfurter API)
   extraRateCurrencies: string[];     // currencies that need a rate but aren't in the toggle
   lastAutoRateFetch: string;         // ISO timestamp of last successful automatic fetch
+  expectedIncome: import("./data/cashflowTimeline").ExpectedIncome[]; // salary etc. used by Projection
+  projectionHorizonDays: number;     // 30 / 90 / 180 / 365
+  projectionIncludeBudgets: boolean; // spread remaining budgets across the days
 }
 
 export const DEFAULT_SETTINGS: LedgrSettings = {
@@ -62,6 +65,9 @@ export const DEFAULT_SETTINGS: LedgrSettings = {
   autoFetchRates: true,
   extraRateCurrencies: [],
   lastAutoRateFetch: "",
+  expectedIncome: [],
+  projectionHorizonDays: 90,
+  projectionIncludeBudgets: true,
 };
 
 /**

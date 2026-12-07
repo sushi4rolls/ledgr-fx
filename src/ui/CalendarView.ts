@@ -1,4 +1,5 @@
 import { ItemView, WorkspaceLeaf, Events, setIcon, Platform } from "obsidian";
+import { renderTabNav } from "./tabs";
 import LedgrPlugin from "../main";
 import { readMonthTransactions } from "../data/reader";
 import { loadNetWorth } from "../data/networth";
@@ -62,25 +63,7 @@ export class CalendarView extends ItemView {
 
       // ── Sticky top zone ──
       const stickyZone = contentEl.createDiv("ledgr-sticky-zone");
-      const tabNav = stickyZone.createDiv("ledgr-top-tabs");
-      [
-        { key: "dashboard",  label: "Dashboard",  viewType: "ledgr-dashboard" },
-        { key: "networth",   label: "Net Worth",   viewType: "ledgr-networth" },
-        { key: "statements", label: "Statements",  viewType: "ledgr-statements" },
-        { key: "calendar",   label: "Calendar",    viewType: CALENDAR_VIEW_TYPE },
-      ].forEach(({ key, label, viewType }) => {
-        const isActive = key === "calendar";
-        const btn = tabNav.createEl("button", {
-          text: label,
-          cls: `ledgr-top-tab${isActive ? " active" : ""}`,
-        });
-        if (isActive) {
-          // Scroll active tab into view on mobile where 5 tabs may overflow
-          window.setTimeout(() => btn.scrollIntoView({ behavior: "instant", block: "nearest", inline: "nearest" }), 150);
-        } else {
-          btn.onclick = () => void this.plugin.openView(viewType);
-        }
-      });
+      renderTabNav(stickyZone, this.plugin, "calendar");
       const calHeader = stickyZone.createDiv("ledgr-header");
       const calControls = calHeader.createDiv("ledgr-controls-row");
       calControls.createDiv("ledgr-currency-row"); // placeholder to keep layout balanced

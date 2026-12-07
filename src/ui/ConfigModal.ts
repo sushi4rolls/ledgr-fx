@@ -539,6 +539,7 @@ export class ConfigModal extends Modal {
       "ledgr-statements",
       "ledgr-standing",
       "ledgr-calendar",
+      "ledgr-projection",
     ];
     for (const viewType of ledgrViewTypes) {
       this.app.workspace.getLeavesOfType(viewType).forEach((leaf) => leaf.detach());

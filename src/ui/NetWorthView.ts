@@ -1,4 +1,5 @@
 import { ItemView, WorkspaceLeaf, Notice, Events, setIcon } from "obsidian";
+import { renderTabNav } from "./tabs";
 import LedgrPlugin from "../main";
 import { loadNetWorth, saveNetWorth, NetWorthData, AccountType } from "../data/networth";
 import { convertToBase, toBaseOrZero } from "../data/reader";
@@ -147,24 +148,7 @@ export class NetWorthView extends ItemView {
     // ── Sticky top zone: tabs + controls ──
     const stickyZone = contentEl.createDiv("ledgr-sticky-zone");
 
-    const tabNav = stickyZone.createDiv("ledgr-top-tabs");
-    [
-      { key: "dashboard",  label: "Dashboard",  viewType: "ledgr-dashboard" },
-      { key: "networth",   label: "Net Worth",   viewType: "ledgr-networth" },
-      { key: "statements", label: "Statements",  viewType: "ledgr-statements" },
-      { key: "calendar",   label: "Calendar",    viewType: "ledgr-calendar" },
-    ].forEach(({ key, label, viewType }) => {
-      const isActive = key === "networth";
-      const btn = tabNav.createEl("button", {
-        text: label,
-        cls: `ledgr-top-tab${isActive ? " active" : ""}`,
-      });
-      if (isActive) {
-          window.setTimeout(() => btn.scrollIntoView({ behavior: "instant", block: "nearest", inline: "nearest" }), 150);
-        } else {
-          btn.onclick = () => void this.plugin.openView(viewType);
-        }
-    });
+    renderTabNav(stickyZone, this.plugin, "networth");
 
     // ── Controls bar ──
     const header = stickyZone.createDiv("ledgr-header");

@@ -1,4 +1,5 @@
 import { ItemView, WorkspaceLeaf, TFile, normalizePath, Notice, Events, setIcon, Platform } from "obsidian";
+import { renderTabNav } from "./tabs";
 import LedgrPlugin from "../main";
 import { readMonthTransactions, summarize } from "../data/reader";
 import { Currency } from "../settings";
@@ -21,6 +22,7 @@ import { BillsModal } from "./BillsModal";
 import { loadBills, RecurringBill, resolveBillDueDay, isBillPaymentLogged, getDaysUntilBillDue, isBillActiveThisMonth } from "../data/bills";
 import { resolveLiabilityDueDay, formatDueLabel } from "../data/liabilities";
 import { BillPaymentModal } from "./BillPaymentModal";
+import { monthlyFixedTotal, billDayInMonth } from "../data/cashflowTimeline";
 
 export const DASHBOARD_VIEW_TYPE = "ledgr-dashboard";
 
@@ -96,25 +98,7 @@ export class DashboardView extends ItemView {
     const stickyZone = contentEl.createDiv("ledgr-sticky-zone");
 
     // Tab navigation
-    const tabNav = stickyZone.createDiv("ledgr-top-tabs");
-    const tabPages = [
-      { key: "dashboard",  label: "Dashboard",  viewType: "ledgr-dashboard" },
-      { key: "networth",   label: "Net Worth",   viewType: "ledgr-networth" },
-      { key: "statements", label: "Statements",  viewType: "ledgr-statements" },
-      { key: "calendar",   label: "Calendar",    viewType: "ledgr-calendar" },
-    ];
-    tabPages.forEach(({ key, label, viewType }) => {
-      const isActive = key === "dashboard";
-      const btn = tabNav.createEl("button", {
-        text: label,
-        cls: `ledgr-top-tab${isActive ? " active" : ""}`,
-      });
-      if (isActive) {
-          window.setTimeout(() => btn.scrollIntoView({ behavior: "instant", block: "nearest", inline: "nearest" }), 150);
-        } else {
-          btn.onclick = () => void this.plugin.openView(viewType);
-        }
-    });
+    renderTabNav(stickyZone, this.plugin, "dashboard");
 
     // ── Controls bar: currency left, actions right ──
     const header = stickyZone.createDiv("ledgr-header");
@@ -237,6 +221,11 @@ export class DashboardView extends ItemView {
           }
         } catch { /* templates not configured */ }
       }
+    }
+
+    // Ledgr FX: month plan — expected income − fixed − budgets = left over
+    if (this.currentMonth >= window.moment().format("YYYY-MM")) {
+      await this.renderMonthPlan(contentEl, summary.totalIncome, budgetConfig);
     }
 
     // Summary row: cards + gauge side by side
@@ -1034,6 +1023,57 @@ export class DashboardView extends ItemView {
     setBtn.onclick = () => void doSet();
     inp.onkeydown = (e) => { if (e.key === "Enter") void doSet(); };
     cancelLink.onclick = () => { form.addClass("ledgr-hidden"); link.removeClass("ledgr-hidden"); };
+  }
+
+  async renderMonthPlan(parent: HTMLElement, actualIncome: number, budgetConfig: BudgetConfig) {
+    const s = this.plugin.settings;
+    const rates = s.exchangeRates;
+    const cur = this.viewCurrency;
+    const month = this.currentMonth;
+    const fmt = (n: number) => formatCurrency(n, cur);
+
+    const expected = (s.expectedIncome ?? []).reduce((sum, i) => sum + (convertToBase(i.amount, i.currency, cur, rates) ?? 0), 0);
+    const income = actualIncome > 0 ? actualIncome : expected;
+    const { bills } = await loadBills(this.app, s);
+    const fixed = monthlyFixedTotal(bills, month, cur, rates);
+
+    // Budgets minus bills already covering the same category (rent under Housing etc.)
+    const billsByCat: Record<string, number> = {};
+    bills.filter((b) => !b.closedAt && b.amountType !== "variable" && billDayInMonth(b, month) !== null)
+      .forEach((b) => { billsByCat[b.category] = (billsByCat[b.category] ?? 0) + (convertToBase(b.amount, b.currency, cur, rates) ?? 0); });
+    const budgets = Object.entries(budgetConfig.limits ?? {}).reduce((sum, [cat, lim]) => {
+      const limit = convertToBase(lim, budgetConfig.currency || s.baseCurrency, cur, rates) ?? 0;
+      return sum + Math.max(0, limit - (billsByCat[cat] ?? 0));
+    }, 0);
+    if (income === 0 && fixed === 0 && budgets === 0) return;
+    const left = income - fixed - budgets;
+
+    const card = parent.createDiv("ledgr-card ledgr-month-plan");
+    const head = card.createDiv("ledgr-card-head");
+    head.createEl("h3", { text: "This month's plan", cls: "ledgr-card-title" });
+    const link = head.createEl("a", { text: "Projection →", cls: "ledgr-link-btn" });
+    link.onclick = () => void this.plugin.openView("ledgr-projection");
+
+    const grid = card.createDiv("ledgr-plan-grid");
+    const cell = (label: string, value: string, cls = "", sub?: string) => {
+      const c = grid.createDiv("ledgr-plan-cell");
+      c.createDiv({ text: label, cls: "ledgr-stat-label" });
+      c.createDiv({ text: value, cls: `ledgr-plan-value ${cls}` });
+      if (sub) c.createDiv({ text: sub, cls: "ledgr-stat-sub" });
+    };
+    cell("Income", fmt(income), "is-pos", actualIncome > 0 ? "received" : expected > 0 ? "expected" : "set expected income in Projection");
+    cell("Fixed", fmt(fixed), "", "recurring bills");
+    cell("Budgets", fmt(budgets), "", "variable spending");
+    cell("Left over", fmt(left), left >= 0 ? "is-pos" : "is-neg");
+
+    if (income > 0) {
+      const bar = card.createDiv("ledgr-plan-bar");
+      const seg = (v: number, cls: string) => {
+        const w = Math.max(0, Math.min(100, (v / income) * 100));
+        if (w > 0) bar.createDiv({ cls: `ledgr-plan-seg ${cls}` }).style.width = `${w}%`;
+      };
+      seg(fixed, "is-fixed"); seg(budgets, "is-budget"); seg(Math.max(0, left), "is-left");
+    }
   }
 
   renderOpexCapex(parent: HTMLElement, summary: ReturnType<typeof summarize>, budgetConfig: BudgetConfig) {
