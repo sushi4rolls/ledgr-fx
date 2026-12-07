@@ -1,4 +1,6 @@
 import { App, Modal, Notice } from "obsidian";
+import { fillCategorySelect, parseCatKey } from "./categoryPicker";
+import { loadCategories } from "../data/categoryStore";
 import LedgrPlugin from "../main";
 import { loadBills, saveBills, RecurringBill, resolveBillDueDay } from "../data/bills";
 import { loadNetWorth } from "../data/networth";
@@ -246,16 +248,11 @@ export class BillsModal extends Modal {
     freqSelect.onchange = () => { dueMonthRow.toggleClass("ledgr-hidden", freqSelect.value !== "annual"); };
 
     // Category — quick-select same as BulkObligationsModal
-    const { BILL_CATEGORIES } = await import("./BulkObligationsModal");
+    const categories = await loadCategories(this.app, this.plugin.settings);
     const catRow = form.createDiv("ledgr-edit-card-row");
     catRow.createSpan({ text: "Category", cls: "ledgr-meta" });
     const catSelect = catRow.createEl("select", { cls: "ledgr-inline-input" });
-    let currentCatIdx = BILL_CATEGORIES.findIndex((c) => c.category === bill.category && c.subcategory === bill.subcategory);
-    if (currentCatIdx < 0) currentCatIdx = BILL_CATEGORIES.length - 1;
-    BILL_CATEGORIES.forEach((c, i) => {
-      const opt = catSelect.createEl("option"); opt.value = String(i); opt.textContent = c.label;
-      if (i === currentCatIdx) opt.selected = true;
-    });
+    fillCategorySelect(catSelect, categories, { category: bill.category, subcategory: bill.subcategory });
 
     // Due date — Date/Weekday segmented toggle
     const dueRow = form.createDiv("ledgr-edit-card-row ledgr-due-spec-row");
@@ -307,7 +304,7 @@ export class BillsModal extends Modal {
       b.frequency = freqSelect.value as "monthly" | "annual" | "once";
       if (b.frequency === "annual") b.dueMonth = Math.min(12, Math.max(1, parseInt(dueMonthInput.value) || 1));
       // Category
-      const cat = BILL_CATEGORIES[parseInt(catSelect.value)] ?? BILL_CATEGORIES[BILL_CATEGORIES.length - 1];
+      const cat = parseCatKey(catSelect.value);
       b.category = cat.category; b.subcategory = cat.subcategory;
       // Due date
       b.dueDateType = editDueDateType;

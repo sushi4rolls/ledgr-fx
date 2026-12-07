@@ -1,4 +1,6 @@
 import { App, Modal, Notice } from "obsidian";
+import { fillCategorySelect, catKey, parseCatKey } from "./categoryPicker";
+import { loadCategories, CategoryStore } from "../data/categoryStore";
 import LedgrPlugin from "../main";
 import { loadNetWorth, saveNetWorth, AccountType } from "../data/networth";
 import { loadBills, saveBills, RecurringBill, AmountType } from "../data/bills";
@@ -25,7 +27,7 @@ interface ObligationRow {
   dueDay: string;       // string so "2nd Wednesday" is valid raw input
   type: ObligationType;
   liabType: string;     // key from LIABILITY_TYPES, used when type === "liability"
-  categoryIdx: number;  // index into BILL_CATEGORIES
+  categoryKey: string;  // "Category||Subcategory"
   frequency: "monthly" | "annual" | "once";
   dueMonth: number;     // 1–12, used for annual bills
 }
@@ -76,10 +78,15 @@ export class BulkObligationsModal extends Modal {
   }
 
   blankRow(): ObligationRow {
-    return { name: "", amount: "", currency: this.lastCurrency ?? this.plugin.settings.baseCurrency, dueDay: "", type: "bill", liabType: "personal_loan", categoryIdx: 0, frequency: "monthly", dueMonth: new Date().getMonth() + 1 };
+    return { name: "", amount: "", currency: this.lastCurrency ?? this.plugin.settings.baseCurrency, dueDay: "", type: "bill", liabType: "personal_loan", categoryKey: catKey("Subscriptions", "Software"), frequency: "monthly", dueMonth: new Date().getMonth() + 1 };
   }
 
-  onOpen() { this.render(); }
+  categories: CategoryStore | null = null;
+
+  async onOpen() {
+    this.categories = await loadCategories(this.app, this.plugin.settings);
+    this.render();
+  }
 
   render() {
     const { contentEl } = this;
@@ -169,12 +176,8 @@ export class BulkObligationsModal extends Modal {
 
     // Category (only shown for bills)
     const catSelect = rowEl.createEl("select", { cls: "ledgr-inline-input ledgr-bulk-cat" });
-    BILL_CATEGORIES.forEach((c, i) => {
-      const opt = catSelect.createEl("option");
-      opt.value = String(i); opt.textContent = c.label;
-      if (i === row.categoryIdx) opt.selected = true;
-    });
-    catSelect.onchange = () => { row.categoryIdx = parseInt(catSelect.value); };
+    if (this.categories) fillCategorySelect(catSelect, this.categories, parseCatKey(row.categoryKey));
+    catSelect.onchange = () => { row.categoryKey = catSelect.value; };
     // Hide category select for liability rows — column 4 slot stays in layout
     if (row.type === "liability") catSelect.setCssStyles({ display: "none" });
 
@@ -271,7 +274,7 @@ export class BulkObligationsModal extends Modal {
       const currency = row.currency || baseCurrency;
 
       if (row.type === "bill") {
-        const cat = BILL_CATEGORIES[row.categoryIdx] ?? BILL_CATEGORIES[BILL_CATEGORIES.length - 1];
+        const cat = parseCatKey(row.categoryKey);
         // For annual bills: due day defaults to 1 if left blank, due month defaults to current month
         const resolvedDueParsed = dueParsed ?? (row.frequency === "annual" ? { type: "day_of_month" as const, day: 1 } : null);
         const resolvedDueMonth = row.frequency === "annual" ? (row.dueMonth || new Date().getMonth() + 1) : undefined;
