@@ -5464,3 +5464,8 @@ button.ledgr-budget-btn:not(.mod-cta) { color: var(--text-normal) !important; }
     transparent 2px 4px);
 }
 .ledgr-month-plan .ledgr-plan-seg.is-left { background: color-mix(in srgb, var(--ledgr-green) 85%, var(--text-normal)); opacity: 1; }
+/* Due: same red, but light (not hatched) */
+.ledgr-month-plan .ledgr-plan-seg.is-due {
+  background: color-mix(in srgb, var(--ledgr-red) 85%, var(--text-normal)) !important;
+  opacity: 0.3;
+}
