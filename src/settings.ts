@@ -63,3 +63,14 @@ export const DEFAULT_SETTINGS: LedgrSettings = {
   extraRateCurrencies: [],
   lastAutoRateFetch: "",
 };
+
+/**
+ * Currencies the user can pick when entering an amount: base, toggle
+ * currencies and "other" currencies — deduplicated, base first.
+ */
+export function getSelectableCurrencies(settings: LedgrSettings): Currency[] {
+  const all = [settings.baseCurrency, ...settings.secondaryCurrencies, ...(settings.extraRateCurrencies ?? [])]
+    .map((c) => (c || "").toUpperCase().trim())
+    .filter(Boolean);
+  return Array.from(new Set(all));
+}

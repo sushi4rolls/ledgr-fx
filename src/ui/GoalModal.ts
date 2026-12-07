@@ -1,4 +1,5 @@
 import { App, Modal, Setting, Notice } from "obsidian";
+import { getSelectableCurrencies } from "../settings";
 import LedgrPlugin from "../main";
 import { Goal, GoalStore, saveGoals } from "../data/goals";
 import { NetWorthData } from "../data/networth";
@@ -50,7 +51,7 @@ export class GoalModal extends Modal {
       .setName("Target amount")
       .addText((t) => t.setPlaceholder("0").setValue(this.targetAmount).onChange((v) => (this.targetAmount = v)))
       .addDropdown((d): void => {
-        [this.plugin.settings.baseCurrency, ...this.plugin.settings.secondaryCurrencies]
+        getSelectableCurrencies(this.plugin.settings)
           .forEach((c): void => { d.addOption(c, c); });
         void d.setValue(this.currency).onChange((v) => (this.currency = v));
       });

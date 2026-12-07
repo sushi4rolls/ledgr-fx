@@ -1,4 +1,5 @@
 import { App, Modal, Setting, Notice, TFile, normalizePath } from "obsidian";
+import { getSelectableCurrencies } from "../settings";
 import LedgrPlugin from "../main";
 import { Transaction, CashFlowStream } from "../data/transactions";
 import { CATEGORIES, INCOME_CATEGORIES } from "../constants/categories";
@@ -90,7 +91,8 @@ export class EditTransactionModal extends Modal {
         t.setValue(this.amount).onChange((v) => (this.amount = v))
       )
       .addDropdown((d): void => {
-        const currencies = [this.plugin.settings.baseCurrency, ...this.plugin.settings.secondaryCurrencies];
+        const currencies = getSelectableCurrencies(this.plugin.settings);
+        if (this.currency && !currencies.includes(this.currency)) currencies.push(this.currency);
         currencies.forEach((c): void => { d.addOption(c, c); });
         void d.setValue(this.currency).onChange((v) => (this.currency = v));
       });

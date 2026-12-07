@@ -218,6 +218,14 @@ export class BillsModal extends Modal {
       attr: { type: "text", placeholder: "e.g. 700 or Varies", class: "ledgr-inline-input" },
     }) as HTMLInputElement;
     amtInput.value = bill.amountType === "variable" ? "Varies" : String(bill.amount);
+    const { getSelectableCurrencies } = await import("../settings");
+    const curSelect = amtRow.createEl("select", { cls: "ledgr-inline-input" });
+    const curOptions = getSelectableCurrencies(this.plugin.settings);
+    if (bill.currency && !curOptions.includes(bill.currency)) curOptions.push(bill.currency);
+    curOptions.forEach((c) => {
+      const opt = curSelect.createEl("option"); opt.value = c; opt.textContent = c;
+      if (c === bill.currency) opt.selected = true;
+    });
 
     // Frequency
     const freqRow = form.createDiv("ledgr-edit-card-row");
@@ -294,6 +302,7 @@ export class BillsModal extends Modal {
       } else {
         b.amountType = "fixed"; b.amount = parseFloat(amtInput.value) || b.amount;
       }
+      b.currency = curSelect.value || b.currency;
       // Frequency
       b.frequency = freqSelect.value as "monthly" | "annual" | "once";
       if (b.frequency === "annual") b.dueMonth = Math.min(12, Math.max(1, parseInt(dueMonthInput.value) || 1));

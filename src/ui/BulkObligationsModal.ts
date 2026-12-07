@@ -3,6 +3,7 @@ import LedgrPlugin from "../main";
 import { loadNetWorth, saveNetWorth, AccountType } from "../data/networth";
 import { loadBills, saveBills, RecurringBill, AmountType } from "../data/bills";
 import { LIABILITY_TYPES } from "../data/liabilities";
+import { getSelectableCurrencies } from "../settings";
 
 type ObligationType = "bill" | "liability";
 
@@ -20,6 +21,7 @@ export const BILL_CATEGORIES: { label: string; category: string; subcategory: st
 interface ObligationRow {
   name: string;
   amount: string;       // string so "Varies" is valid
+  currency: string;     // ISO code — each bill keeps its own currency
   dueDay: string;       // string so "2nd Wednesday" is valid raw input
   type: ObligationType;
   liabType: string;     // key from LIABILITY_TYPES, used when type === "liability"
@@ -62,6 +64,7 @@ function parseDueDay(raw: string): { type: "day_of_month"; day: number } | { typ
 export class BulkObligationsModal extends Modal {
   plugin: LedgrPlugin;
   rows: ObligationRow[] = [];
+  lastCurrency: string | null = null; // new rows inherit the last picked currency
   onComplete: () => void;
 
   constructor(app: App, plugin: LedgrPlugin, onComplete: () => void) {
@@ -73,7 +76,7 @@ export class BulkObligationsModal extends Modal {
   }
 
   blankRow(): ObligationRow {
-    return { name: "", amount: "", dueDay: "", type: "bill", liabType: "personal_loan", categoryIdx: 0, frequency: "monthly", dueMonth: new Date().getMonth() + 1 };
+    return { name: "", amount: "", currency: this.lastCurrency ?? this.plugin.settings.baseCurrency, dueDay: "", type: "bill", liabType: "personal_loan", categoryIdx: 0, frequency: "monthly", dueMonth: new Date().getMonth() + 1 };
   }
 
   onOpen() { this.render(); }
@@ -142,12 +145,19 @@ export class BulkObligationsModal extends Modal {
     nameInput.oninput = () => { row.name = nameInput.value; this.updateAddAllCount(); };
     nameInput.onkeydown = (e) => { if (e.key === "Tab" && idx === this.rows.length - 1) { e.preventDefault(); this.rows.push(this.blankRow()); this.render(); } };
 
-    // Amount
-    const amtInput = rowEl.createEl("input", {
-      attr: { type: "text", placeholder: "e.g. 700 or Varies", class: "ledgr-inline-input ledgr-bulk-amount" },
+    // Amount + currency share one grid cell
+    const amtCell = rowEl.createDiv("ledgr-bulk-amount ledgr-bulk-amount-cell");
+    const amtInput = amtCell.createEl("input", {
+      attr: { type: "text", placeholder: "e.g. 700 or Varies", class: "ledgr-inline-input" },
     }) as HTMLInputElement;
     amtInput.value = row.amount;
     amtInput.oninput = () => { row.amount = amtInput.value; };
+    const curSelect = amtCell.createEl("select", { cls: "ledgr-inline-input ledgr-bulk-currency" });
+    getSelectableCurrencies(this.plugin.settings).forEach((c) => {
+      const opt = curSelect.createEl("option"); opt.value = c; opt.textContent = c;
+      if (c === row.currency) opt.selected = true;
+    });
+    curSelect.onchange = () => { row.currency = curSelect.value; this.lastCurrency = curSelect.value; };
 
     // Due day
     const dueInput = rowEl.createEl("input", {
@@ -239,14 +249,14 @@ export class BulkObligationsModal extends Modal {
 
     const nwData = await loadNetWorth(this.app, this.plugin.settings);
     const billStore = await loadBills(this.app, this.plugin.settings);
-    const currency = this.plugin.settings.baseCurrency;
+    const baseCurrency = this.plugin.settings.baseCurrency;
     // Derive country from base currency so non-Japan users get correct account grouping
     const CURRENCY_COUNTRY: Record<string, string> = {
       JPY: "JP", PHP: "PH", USD: "US", EUR: "EU", GBP: "GB",
       AUD: "AU", CAD: "CA", SGD: "SG", HKD: "HK", KRW: "KR",
       INR: "IN", MYR: "MY", THB: "TH", IDR: "ID", VND: "VN",
     };
-    const defaultCountry = CURRENCY_COUNTRY[currency] ?? "JP";
+    const countryFor = (cur: string) => CURRENCY_COUNTRY[cur] ?? CURRENCY_COUNTRY[baseCurrency] ?? "OTHER";
     let added = 0;
 
     for (const row of validRows) {
@@ -254,6 +264,7 @@ export class BulkObligationsModal extends Modal {
       const amountNum = isVariableRaw ? 0 : (parseFloat(row.amount) || 0);
       const amountType: AmountType = isVariableRaw ? "variable" : "fixed";
       const dueParsed = parseDueDay(row.dueDay);
+      const currency = row.currency || baseCurrency;
 
       if (row.type === "bill") {
         const cat = BILL_CATEGORIES[row.categoryIdx] ?? BILL_CATEGORIES[BILL_CATEGORIES.length - 1];
@@ -287,7 +298,7 @@ export class BulkObligationsModal extends Modal {
           type: (row.liabType as AccountType) ?? "personal_loan",
           currency,
           balance: 0,
-          country: defaultCountry,
+          country: countryFor(currency),
           isLiability: true,
           liabilityDetails: {
             originalAmount: 0,

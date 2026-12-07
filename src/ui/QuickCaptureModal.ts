@@ -1,5 +1,5 @@
 import { App, Modal, Setting, Platform, Notice } from "obsidian";
-import { LedgrSettings, Currency } from "../settings";
+import { LedgrSettings, Currency, getSelectableCurrencies } from "../settings";
 import { saveTransaction } from "../data/transactions";
 import { CATEGORIES, INCOME_CATEGORIES } from "../constants/categories";
 import { loadCategories, saveCategories, CategoryStore } from "../data/categoryStore";
@@ -105,7 +105,7 @@ export class QuickCaptureModal extends Modal {
         return t;
       })
       .addDropdown((d): void => {
-        const currencies = [this.settings.baseCurrency, ...this.settings.secondaryCurrencies];
+        const currencies = getSelectableCurrencies(this.settings);
         currencies.forEach((c): void => { d.addOption(c, c); });
         void d.setValue(this.currency).onChange((v) => { this.currency = v; this._missingRateConfirmed = false; });
       });

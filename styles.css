@@ -4417,3 +4417,12 @@ tr.pending-delete {
   margin-top: var(--ledgr-spacing-xs);
   border-top: 1px solid var(--ledgr-rule);
 }
+
+/* Ledgr FX — amount + currency in one bill row cell */
+.ledgr-bulk-amount-cell {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+}
+.ledgr-bulk-amount-cell input { flex: 1 1 auto; min-width: 0; }
+.ledgr-bulk-amount-cell .ledgr-bulk-currency { flex: 0 0 auto; width: auto; }

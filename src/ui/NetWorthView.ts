@@ -2,7 +2,7 @@ import { ItemView, WorkspaceLeaf, Notice, Events, setIcon } from "obsidian";
 import LedgrPlugin from "../main";
 import { loadNetWorth, saveNetWorth, NetWorthData, AccountType } from "../data/networth";
 import { convertToBase, toBaseOrZero } from "../data/reader";
-import { Currency } from "../settings";
+import { Currency, getSelectableCurrencies } from "../settings";
 import { renderDonutChart, categoryColor, renderNwHistoryChart } from "./charts";
 import { loadNwHistory } from "../data/nwHistory";
 import { formatCurrency } from "../constants/currencies";
@@ -781,7 +781,7 @@ export class NetWorthView extends ItemView {
     // Remove existing form if open
     parent.querySelector(".ledgr-add-account-form")?.remove();
 
-    const allCurrencies = [this.plugin.settings.baseCurrency, ...this.plugin.settings.secondaryCurrencies];
+    const allCurrencies = getSelectableCurrencies(this.plugin.settings);
     const form = parent.createDiv("ledgr-add-account-form ledgr-edit-card");
 
     form.createDiv({ text: isLiability ? "New Liability" : "New Account", cls: "ledgr-goal-name" });

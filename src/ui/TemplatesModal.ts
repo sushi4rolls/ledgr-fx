@@ -1,4 +1,5 @@
 import { App, Modal, Notice, Setting } from "obsidian";
+import { getSelectableCurrencies } from "../settings";
 import LedgrPlugin from "../main";
 import { loadTemplates, saveTemplates, TransactionTemplate } from "../data/templates";
 import { saveTransaction } from "../data/transactions";
@@ -211,6 +212,11 @@ export class TemplatesModal extends Modal {
     nameInput.className = "ledgr-inline-input";
     const amtInput = form.createEl("input", { attr: { type: "number", placeholder: "Amount" } });
     amtInput.className = "ledgr-inline-input";
+    const curSelect = form.createEl("select", { cls: "ledgr-inline-input" });
+    getSelectableCurrencies(this.plugin.settings).forEach((c) => {
+      const opt = curSelect.createEl("option"); opt.value = c; opt.textContent = c;
+    });
+    curSelect.value = this.plugin.settings.baseCurrency;
     const catInput = form.createEl("input", { attr: { type: "text", placeholder: "Category" } });
     catInput.className = "ledgr-inline-input";
     const subInput = form.createEl("input", { attr: { type: "text", placeholder: "Subcategory" } });
@@ -224,7 +230,7 @@ export class TemplatesModal extends Modal {
         name: nameInput.value.trim() || sub,
         type: newType,
         amount: parseFloat(amtInput.value) || 0,
-        currency: this.plugin.settings.baseCurrency,
+        currency: curSelect.value || this.plugin.settings.baseCurrency,
         category: catInput.value.trim() || (newType === "income" ? "Income" : "Other"),
         subcategory: sub,
         stream: getDefaultStream(sub),
