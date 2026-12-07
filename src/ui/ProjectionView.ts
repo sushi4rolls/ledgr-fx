@@ -16,6 +16,8 @@ const HORIZONS: { days: number; label: string }[] = [
   { days: 90, label: "3M" },
   { days: 180, label: "6M" },
   { days: 365, label: "1Y" },
+  { days: 1826, label: "5Y" },
+  { days: 3652, label: "10Y" },
 ];
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -178,7 +180,8 @@ export class ProjectionView extends ItemView {
     hero.querySelector(".ledgr-proj-hero-value")!.textContent = this.fmt(d.balance);
     const ch = hero.querySelector<HTMLElement>(".ledgr-proj-hero-change")!;
     ch.empty();
-    ch.createSpan({ text: `${diff >= 0 ? "+" : "−"}${this.fmt(Math.abs(diff))} (${diff >= 0 ? "+" : "−"}${Math.abs(pct).toFixed(1)}%)`, cls: tone });
+    const pctText = Math.abs(pct) < 1000 ? ` (${diff >= 0 ? "+" : "−"}${Math.abs(pct).toFixed(1)}%)` : "";
+    ch.createSpan({ text: `${diff >= 0 ? "+" : "−"}${this.fmt(Math.abs(diff))}${pctText}`, cls: tone });
     const when = day ? this.dateLabel(d.date, true) : `by ${this.dateLabel(d.date, true)}`;
     ch.createSpan({ text: ` ${when}`, cls: "ledgr-proj-hero-when" });
   }
@@ -201,9 +204,10 @@ export class ProjectionView extends ItemView {
     };
     stat("Now", this.fmt(start));
     stat("Income", tot.income ? `+${this.fmt(tot.income)}` : "—", tot.income ? "is-pos" : undefined);
-    stat("Lowest", this.fmt(r.low.balance), r.low.balance < 0 ? "is-neg" : undefined, window.moment(r.low.date).format("D MMM"));
+    const dfmt = r.days.length > 400 ? "D MMM YYYY" : "D MMM";
+    stat("Lowest", this.fmt(r.low.balance), r.low.balance < 0 ? "is-neg" : undefined, window.moment(r.low.date).format(dfmt));
     stat("Fixed bills", tot.fixed ? `−${this.fmt(tot.fixed)}` : "—");
-    stat("Highest", this.fmt(high.balance), undefined, window.moment(high.date).format("D MMM"));
+    stat("Highest", this.fmt(high.balance), undefined, window.moment(high.date).format(dfmt));
     stat("Planned", tot.planned ? `−${this.fmt(tot.planned)}` : "—");
     stat("End", this.fmt(r.endBalance));
     stat("Budgets", tot.variable ? `−${this.fmt(tot.variable)}` : "—");
@@ -272,12 +276,17 @@ export class ProjectionView extends ItemView {
     });
 
     // Month labels (+ today's date at the left edge)
-    const first = el("text", { x: pad.left + 2, y: H - 6, "text-anchor": "start" }, "ledgr-proj-axis");
-    first.textContent = window.moment(days[0].date).format("D MMM");
+    if (days.length <= 400) {
+      const first = el("text", { x: pad.left + 2, y: H - 6, "text-anchor": "start" }, "ledgr-proj-axis");
+      first.textContent = window.moment(days[0].date).format("D MMM");
+    }
     days.forEach((d, i) => {
-      if (d.date.endsWith("-01") && i > 5 && i < days.length - 3) {
+      const longRange = days.length > 400;
+      const isTick = longRange ? d.date.endsWith("-01-01") : d.date.endsWith("-01")
+        && (days.length <= 200 || ["01", "04", "07", "10"].includes(d.date.slice(5, 7)));
+      if (isTick && i > 5 && i < days.length - 3) {
         const t = el("text", { x: x(i), y: H - 6, "text-anchor": "middle" }, "ledgr-proj-axis");
-        t.textContent = window.moment(d.date).format(days.length > 200 ? "MMM" : "MMM");
+        t.textContent = window.moment(d.date).format(longRange ? "YYYY" : "MMM");
         el("line", { x1: x(i), x2: x(i), y1: pad.top + ih, y2: pad.top + ih + 4 }, "ledgr-proj-tick");
       }
     });
@@ -295,7 +304,7 @@ export class ProjectionView extends ItemView {
     // Markers: income + planned only (bills would clutter)
     days.forEach((d, i) => {
       if (d.events.some((e) => e.kind === "planned")) el("circle", { cx: x(i), cy: y(vals[i]), r: 4 }, "ledgr-proj-dot-planned");
-      else if (d.events.some((e) => e.kind === "income")) el("circle", { cx: x(i), cy: y(vals[i]), r: 3.5 }, "ledgr-proj-dot-in");
+      else if (days.length <= 400 && d.events.some((e) => e.kind === "income")) el("circle", { cx: x(i), cy: y(vals[i]), r: 3.5 }, "ledgr-proj-dot-in");
     });
 
     // Hover: crosshair + dot; the hero number follows the cursor
@@ -343,6 +352,7 @@ export class ProjectionView extends ItemView {
   // ── Monthly table ──────────────────────────────────────────────────────────
 
   private renderMonths(parent: HTMLElement, r: TimelineResult) {
+    if (r.months.length > 15) { this.renderYears(parent, r); return; }
     const sec = parent.createDiv("ledgr-proj-section");
     sec.createEl("h3", { text: "By month", cls: "ledgr-proj-section-title" });
     const table = sec.createEl("table", { cls: "ledgr-proj-table" });
@@ -364,6 +374,35 @@ export class ProjectionView extends ItemView {
     });
   }
 
+  /** Long horizons: one row per calendar year instead of 60–120 month rows. */
+  private renderYears(parent: HTMLElement, r: TimelineResult) {
+    const sec = parent.createDiv("ledgr-proj-section");
+    sec.createEl("h3", { text: "By year", cls: "ledgr-proj-section-title" });
+    const years = new Map<string, { income: number; fixed: number; planned: number; variable: number; net: number; end: number; n: number }>();
+    r.months.forEach((m) => {
+      const y = m.month.slice(0, 4);
+      const a = years.get(y) ?? { income: 0, fixed: 0, planned: 0, variable: 0, net: 0, end: 0, n: 0 };
+      a.income += m.income; a.fixed += m.fixed; a.planned += m.planned; a.variable += m.variable; a.net += m.net;
+      a.end = m.endBalance; a.n++;
+      years.set(y, a);
+    });
+    const table = sec.createEl("table", { cls: "ledgr-proj-table" });
+    const head = table.createEl("thead").createEl("tr");
+    ["", "Income", "Fixed", "Planned", "Budgets", "Saved", "End balance"].forEach((h) => head.createEl("th", { text: h }));
+    const body = table.createEl("tbody");
+    years.forEach((a, y) => {
+      const tr = body.createEl("tr");
+      const td = tr.createEl("td", { text: y, cls: "ledgr-proj-month" });
+      if (a.n < 12) td.createSpan({ text: ` ${a.n} mo`, cls: "ledgr-muted" });
+      tr.createEl("td", { text: a.income ? this.fmt(a.income) : "—", cls: "is-pos" });
+      tr.createEl("td", { text: a.fixed ? this.fmt(a.fixed) : "—" });
+      tr.createEl("td", { text: a.planned ? this.fmt(a.planned) : "—" });
+      tr.createEl("td", { text: a.variable ? this.fmt(a.variable) : "—" });
+      tr.createEl("td", { text: this.fmtSigned(a.net), cls: a.net >= 0 ? "is-pos" : "is-neg" });
+      tr.createEl("td", { text: this.fmt(a.end), cls: `ledgr-proj-strong${a.end < 0 ? " is-neg" : ""}` });
+    });
+  }
+
   // ── Upcoming list ──────────────────────────────────────────────────────────
 
   private renderUpcoming(parent: HTMLElement, r: TimelineResult) {
@@ -374,24 +413,25 @@ export class ProjectionView extends ItemView {
       sec.createEl("p", { text: "Nothing scheduled. Add recurring bills, expected income, or plan an expense with a future date.", cls: "ledgr-muted" });
       return;
     }
-    const ul = sec.createDiv("ledgr-proj-events");
-    const LIMIT = 12;
+    const ul = sec.createDiv("ledgr-tx-list ledgr-proj-events");
+    const LIMIT = 10;
+    const MAX = 100; // long horizons produce thousands of events
     const draw = (all: boolean) => {
       ul.empty();
-      (all ? list : list.slice(0, LIMIT)).forEach((e) => {
-        const row = ul.createDiv("ledgr-proj-event");
-        row.createDiv({ text: window.moment(e.date).format("D MMM"), cls: "ledgr-proj-event-date" });
-        const mid = row.createDiv("ledgr-proj-event-mid");
-        mid.createDiv({ text: e.label, cls: "ledgr-proj-event-label" });
-        mid.createDiv({ text: e.kind === "planned" ? "Planned" : e.kind === "income" ? "Expected income" : "Recurring", cls: "ledgr-proj-event-kind" });
-        const amt = row.createDiv("ledgr-proj-event-amt");
-        amt.createDiv({ text: this.fmtSigned(e.amount), cls: e.amount >= 0 ? "is-pos" : "is-neg" });
+      (all ? list.slice(0, MAX) : list.slice(0, LIMIT)).forEach((e) => {
+        const row = ul.createDiv("ledgr-list-row ledgr-proj-event-row");
+        row.createDiv({ text: window.moment(e.date).format(list.length && r.days.length > 400 ? "MMM D, YY" : "MMM D"), cls: "ledgr-list-date" });
+        const main = row.createDiv("ledgr-list-main");
+        main.createDiv({ text: e.label, cls: "ledgr-list-label" });
+        main.createDiv({ text: e.kind === "planned" ? "Planned" : e.kind === "income" ? "Expected income" : "Recurring", cls: "ledgr-list-meta" });
+        const amt = row.createDiv("ledgr-list-amt-wrap");
         if (e.original && e.original.currency !== this.viewCurrency) {
-          amt.createDiv({ text: formatCurrency(Math.abs(e.original.amount), e.original.currency), cls: "ledgr-muted" });
+          amt.createSpan({ text: formatCurrency(Math.abs(e.original.amount), e.original.currency), cls: "ledgr-list-orig" });
         }
+        amt.createSpan({ text: this.fmtSigned(e.amount), cls: `ledgr-list-amt ${e.amount >= 0 ? "is-pos" : "is-neg"}` });
       });
       if (!all && list.length > LIMIT) {
-        const more = ul.createEl("button", { text: `Show all ${list.length}`, cls: "ledgr-link-btn" });
+        const more = ul.createEl("button", { text: list.length > MAX ? `Show next ${MAX}` : `Show all ${list.length}`, cls: "ledgr-link-btn ledgr-proj-more" });
         more.onclick = () => draw(true);
       }
     };

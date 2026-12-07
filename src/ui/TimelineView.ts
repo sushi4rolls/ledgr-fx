@@ -164,7 +164,7 @@ export class TimelineView extends ItemView {
         b.createDiv({ text: title, cls: "ledgr-stat-label" });
         const row = b.createDiv("ledgr-tl-summary-row");
         row.createSpan({ text: this.fmtSigned(inn), cls: "is-pos" });
-        row.createSpan({ text: this.fmtSigned(out), cls: "ledgr-tl-out" });
+        row.createSpan({ text: this.fmtSigned(out), cls: "is-neg" });
       };
       block(`Last ${this.range} days`, pastIn, pastOut);
       block(`Next ${this.range} days`, futIn, futOut);
@@ -245,10 +245,10 @@ export class TimelineView extends ItemView {
       left.createDiv({ text: e.label, cls: "ledgr-tl-entry-label" });
       left.createDiv({ text: e.meta, cls: "ledgr-tl-entry-meta" });
       const right = row.createDiv("ledgr-tl-entry-amt");
-      right.createDiv({ text: this.fmtSigned(e.amount), cls: e.amount >= 0 ? "is-pos" : "ledgr-tl-out" });
       if (e.original && e.original.currency !== this.viewCurrency) {
-        right.createDiv({ text: formatCurrency(Math.abs(e.original.amount), e.original.currency), cls: "ledgr-tl-entry-meta" });
+        right.createSpan({ text: formatCurrency(Math.abs(e.original.amount), e.original.currency), cls: "ledgr-tl-entry-orig" });
       }
+      right.createSpan({ text: this.fmtSigned(e.amount), cls: e.amount >= 0 ? "is-pos" : "is-neg" });
     });
     if (future && balance !== null) {
       body.createDiv({ text: `Balance ${this.fmt(balance)}`, cls: `ledgr-tl-balance${balance < 0 ? " is-neg" : ""}` });
