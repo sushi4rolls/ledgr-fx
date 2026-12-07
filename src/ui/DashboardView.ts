@@ -1069,9 +1069,16 @@ export class DashboardView extends ItemView {
     const card = parent.createDiv("ledgr-card ledgr-list-card ledgr-recurring-card");
     const head = card.createDiv("ledgr-card-head");
     head.createEl("h3", { text: "Recurring costs", cls: "ledgr-card-title" });
-    head.createSpan({ text: `${fmt(grand)}/mo · ${fmt(grand * 12)}/yr`, cls: "ledgr-recurring-total" });
-
     const REIMBURSED = "bitB Spins";
+    const reimbursed = rows.find((r) => r.cat === REIMBURSED)?.total ?? 0;
+    const totals = head.createSpan({ cls: "ledgr-recurring-total" });
+    totals.createSpan({ text: `${fmt(grand)}/mo` });
+    if (reimbursed > 0) {
+      totals.createSpan({ text: " · " });
+      totals.createSpan({ text: `${fmt(grand - reimbursed)}/mo net after bitB`, cls: "ledgr-recurring-net" });
+    }
+    totals.createSpan({ text: ` · ${fmt(grand * 12)}/yr` });
+
     rows.forEach(({ cat, list, total }) => {
       const group = card.createDiv("ledgr-recurring-group");
       const row = group.createDiv("ledgr-recurring-row");

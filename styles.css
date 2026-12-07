@@ -5354,3 +5354,7 @@ button.ledgr-budget-btn:not(.mod-cta) { color: var(--text-normal) !important; }
 .ledgr-upcoming-actions { opacity: 1 !important; min-width: 56px; justify-content: flex-end; }
 .ledgr-activity-card .ledgr-tx-list .ledgr-list-actions { min-width: 56px; justify-content: flex-end; }
 .ledgr-activity-card .ledgr-list-actions { width: 64px; min-width: 64px; justify-content: flex-end; }
+/* Recurring: own costs red, reimbursed (bitB) green */
+.ledgr-recurring-fill { background: var(--ledgr-red); opacity: 0.75; }
+.ledgr-recurring-fill.is-reimbursed { background: var(--ledgr-green); opacity: 1; }
+.ledgr-recurring-net { color: var(--text-normal); font-weight: 600; }
