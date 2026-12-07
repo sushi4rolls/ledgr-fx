@@ -5424,3 +5424,34 @@ button.ledgr-budget-btn:not(.mod-cta) { color: var(--text-normal) !important; }
   .ledgr-month-plan .ledgr-plan-row-bar.is-empty { display: none; }
   .ledgr-month-plan .ledgr-plan-row-detail { grid-area: detail; text-align: left; }
 }
+
+/* ─── This month v4: quieter ──────────────────────────────────────────── */
+.ledgr-month-plan .ledgr-plan-value { font-size: 22px; font-weight: 600; }
+.ledgr-month-plan .ledgr-plan-value.is-neg { color: color-mix(in srgb, var(--ledgr-red) 85%, var(--text-normal)); }
+.ledgr-month-plan .ledgr-plan-value.is-pos { color: color-mix(in srgb, var(--ledgr-green) 85%, var(--text-normal)); }
+
+/* paid/due: plain text line, no extra bar */
+.ledgr-plan-mini { margin-top: 2px; }
+.ledgr-plan-mini-bar { display: none; }
+.ledgr-plan-mini-labels { justify-content: flex-start; gap: 0; margin-top: 0; color: var(--text-faint); }
+.ledgr-plan-mini-label + .ledgr-plan-mini-label::before { content: "·"; margin: 0 6px; color: var(--text-faint); }
+.ledgr-plan-mini-val { font-weight: 500; }
+.ledgr-plan-mini-label.is-paid .ledgr-plan-mini-val,
+.ledgr-plan-mini-label.is-due .ledgr-plan-mini-val { color: var(--text-muted); }
+
+/* one thin, muted bar */
+.ledgr-month-plan .ledgr-plan-bar { height: 4px !important; margin-top: 16px; gap: 2px; }
+.ledgr-month-plan .ledgr-plan-seg { border-radius: 2px; }
+.ledgr-month-plan .ledgr-plan-seg.is-paid { background: var(--ledgr-red); opacity: 0.55; }
+.ledgr-month-plan .ledgr-plan-seg.is-due  { background: var(--ledgr-red); opacity: 0.2; }
+.ledgr-month-plan .ledgr-plan-seg.is-left { background: var(--ledgr-green); opacity: 0.45; }
+
+/* breakdown: hairline bars in neutral tones, red only when over */
+.ledgr-month-plan .ledgr-plan-list { margin-top: 12px; border-top: none; }
+.ledgr-month-plan .ledgr-plan-row { padding: 6px 0; border-bottom: none !important; }
+.ledgr-month-plan .ledgr-plan-row-label { font-weight: 400; color: var(--text-muted); }
+.ledgr-month-plan .ledgr-plan-row-bar { height: 3px; background: var(--background-modifier-border); }
+.ledgr-month-plan .ledgr-plan-row-fill { background: var(--text-faint); }
+.ledgr-month-plan .ledgr-plan-row-fill.is-over { background: var(--ledgr-red); }
+.ledgr-month-plan .ledgr-plan-row-detail { color: var(--text-faint); }
+.ledgr-month-plan .ledgr-plan-row-amt { font-weight: 500; color: var(--text-normal); }
