@@ -1,12 +1,9 @@
 import { ItemView, WorkspaceLeaf, Events, Notice } from "obsidian";
 import LedgrPlugin from "../main";
 import { renderTabNav } from "./tabs";
-import { readMonthTransactions, getConversionFactor, convertToBase } from "../data/reader";
-import { loadNetWorth } from "../data/networth";
-import { loadBills } from "../data/bills";
-import { loadBudgets } from "../data/budgets";
-import { Transaction } from "../data/transactions";
-import { buildCashflowTimeline, TimelineResult, TimelineDay, ExpectedIncome } from "../data/cashflowTimeline";
+import { getConversionFactor } from "../data/reader";
+import { TimelineResult, TimelineDay, ExpectedIncome } from "../data/cashflowTimeline";
+import { computeProjection } from "../data/projectionData";
 import { formatCurrency } from "../constants/currencies";
 import { QuickCaptureModal } from "./QuickCaptureModal";
 import { getSelectableCurrencies } from "../settings";
@@ -21,7 +18,6 @@ const HORIZONS: { days: number; label: string }[] = [
   { days: 365, label: "1Y" },
 ];
 
-const LIQUID_TYPES = new Set(["bank", "ewallet", "cash"]);
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 export class ProjectionView extends ItemView {
@@ -79,33 +75,9 @@ export class ProjectionView extends ItemView {
 
   private async compute(): Promise<{ result: TimelineResult; liquidCount: number }> {
     const s = this.plugin.settings;
-    const today = window.moment().format("YYYY-MM-DD");
-    const horizon = s.projectionHorizonDays || 90;
-    const endMonth = window.moment(today).add(horizon, "days").format("YYYY-MM");
-
-    const [nw, billStore, budgets] = await Promise.all([
-      loadNetWorth(this.app, s), loadBills(this.app, s), loadBudgets(this.app, s),
-    ]);
-
-    const liquid = nw.accounts.filter((a) => !a.isLiability && LIQUID_TYPES.has(a.type));
-    const startBalance = liquid.reduce((sum, a) => sum + (convertToBase(a.balance, a.currency, s.baseCurrency, s.exchangeRates) ?? 0), 0);
-
-    // Transactions: current month + every month up to the horizon
-    const months: string[] = [];
-    for (let m = window.moment(today).startOf("month"); m.format("YYYY-MM") <= endMonth; m.add(1, "month")) {
-      months.push(m.format("YYYY-MM"));
-    }
-    const monthTxs: Transaction[][] = await Promise.all(months.map((m) => readMonthTransactions(this.app, s, m)));
-    const currentMonthTxs = monthTxs[0] ?? [];
-    const futureTxs = ([] as Transaction[]).concat(...monthTxs).filter((t) => t.date > today);
-
-    const result = buildCashflowTimeline({
-      today, horizonDays: horizon, base: s.baseCurrency, rates: s.exchangeRates,
-      startBalance, bills: billStore.bills, expectedIncome: s.expectedIncome ?? [],
-      currentMonthTxs, futureTxs, budgets, includeBudgets: s.projectionIncludeBudgets,
-    });
-    return { result, liquidCount: liquid.length };
+    return computeProjection(this.app, s, s.projectionHorizonDays || 90, s.projectionIncludeBudgets);
   }
+
 
   // ── Render ─────────────────────────────────────────────────────────────────
 

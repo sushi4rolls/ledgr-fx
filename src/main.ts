@@ -18,6 +18,7 @@ import { OnboardingModal } from "./ui/OnboardingModal";
 import { StatementsView, STATEMENTS_VIEW_TYPE } from "./ui/StatementsView";
 import { CalendarView, CALENDAR_VIEW_TYPE } from "./ui/CalendarView";
 import { ProjectionView, PROJECTION_VIEW_TYPE } from "./ui/ProjectionView";
+import { TimelineView, TIMELINE_VIEW_TYPE } from "./ui/TimelineView";
 import { MonthlyReviewModal } from "./ui/MonthlyReviewModal";
 import { WrappedModal } from "./ui/WrappedModal";
 
@@ -32,6 +33,7 @@ export default class LedgrPlugin extends Plugin {
     this.registerView(STATEMENTS_VIEW_TYPE, (leaf) => new StatementsView(leaf, this));
     this.registerView(CALENDAR_VIEW_TYPE, (leaf) => new CalendarView(leaf, this));
     this.registerView(PROJECTION_VIEW_TYPE, (leaf) => new ProjectionView(leaf, this));
+    this.registerView(TIMELINE_VIEW_TYPE, (leaf) => new TimelineView(leaf, this));
 
     this.addRibbonIcon("wallet", "Ledgr — Open dashboard", () => {
       void this.openDashboard();
@@ -122,6 +124,12 @@ export default class LedgrPlugin extends Plugin {
       id: "open-projection",
       name: "Open projection",
       callback: () => { void this.openView(PROJECTION_VIEW_TYPE); },
+    });
+
+    this.addCommand({
+      id: "open-timeline",
+      name: "Open timeline",
+      callback: () => { void this.openView(TIMELINE_VIEW_TYPE); },
     });
 
     this.addCommand({

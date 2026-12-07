@@ -4437,7 +4437,7 @@ tr.pending-delete {
    sentence-case labels, one neutral accent, semantic green/red only.
    ═══════════════════════════════════════════════════════════════════════ */
 
-.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection,
+.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection, .ledgr-timeline,
 .ledgr-quick-capture, .ledgr-config-modal, .ledgr-bulk-obligations, .modal-content {
   --ledgr-accent:          var(--text-normal);
   --ledgr-accent-muted:    var(--text-muted);
@@ -4463,7 +4463,7 @@ tr.pending-delete {
   --ledgr-font-sm:         13px;
   --ledgr-font-body:       14px;
 }
-.theme-dark :is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection,
+.theme-dark :is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection, .ledgr-timeline,
 .ledgr-quick-capture, .ledgr-config-modal, .ledgr-bulk-obligations, .modal-content) {
   --ledgr-accent:          var(--text-normal);
   --ledgr-accent-muted:    var(--text-muted);
@@ -4478,7 +4478,7 @@ tr.pending-delete {
   font-variant-caps: normal;
   text-transform: none;
 }
-:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection) {
+:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection, .ledgr-timeline) {
   font-family: var(--font-interface);
   font-variant-numeric: tabular-nums;
   max-width: 1100px;
@@ -4549,7 +4549,7 @@ tr.pending-delete {
 }
 .ledgr-budget-btn:hover { background: var(--background-modifier-hover); border-color: var(--background-modifier-border-hover); }
 .ledgr-log-btn.mod-cta, .modal button.mod-cta,
-:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection) .mod-cta {
+:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection, .ledgr-timeline) .mod-cta {
   background: var(--text-normal) !important;
   border-color: var(--text-normal) !important;
   color: var(--background-primary) !important;
@@ -4608,14 +4608,14 @@ tr.pending-delete {
 .ledgr-toggle-btn.active { background: var(--text-normal) !important; color: var(--background-primary) !important; }
 
 /* Tables */
-:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection) table {
+:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection, .ledgr-timeline) table {
   border-collapse: collapse;
 }
-:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection) :is(th, td) {
+:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection, .ledgr-timeline) :is(th, td) {
   border-left: none !important;
   border-right: none !important;
 }
-:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection) th {
+:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection, .ledgr-timeline) th {
   font-weight: 500;
   font-size: 12px;
   color: var(--text-muted);
@@ -4778,7 +4778,7 @@ tr.pending-delete {
 }
 
 /* spacing + mobile refinements */
-:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection) .ledgr-header { margin-bottom: 0; }
+:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection, .ledgr-timeline) .ledgr-header { margin-bottom: 0; }
 .ledgr-sticky-zone + * { margin-top: 4px; }
 .ledgr-proj-table td, .ledgr-proj-table th { white-space: nowrap; }
 .ledgr-proj-legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-muted); padding: 0 12px 10px; flex-wrap: wrap; }
@@ -4798,7 +4798,7 @@ tr.pending-delete {
 .ledgr-proj-axis { paint-order: stroke; stroke: var(--background-secondary); stroke-width: 3px; stroke-linejoin: round; }
 
 /* Normalize remaining old typography (beats higher-specificity originals) */
-:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection, .ledgr-bulk-obligations, .ledgr-quick-capture, .ledgr-config-modal)
+:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection, .ledgr-timeline, .ledgr-bulk-obligations, .ledgr-quick-capture, .ledgr-config-modal)
   :is(h2, h3, h4, th, td, label, span, div, button, a) {
   font-variant-caps: normal !important;
   text-transform: none !important;
@@ -4834,7 +4834,7 @@ tr.pending-delete {
 .ledgr-top-tabs { margin-bottom: 16px; }
 
 /* Header buttons: ghost by default, solid only for the primary action */
-:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection)
+:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection, .ledgr-timeline)
   .ledgr-btn-row :is(button, .ledgr-budget-btn):not(.mod-cta) {
   background: transparent !important;
   border: none !important;
@@ -4842,7 +4842,7 @@ tr.pending-delete {
   color: var(--text-muted);
   padding: 6px 10px;
 }
-:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection)
+:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection, .ledgr-timeline)
   .ledgr-btn-row :is(button, .ledgr-budget-btn):not(.mod-cta):hover {
   background: var(--background-modifier-hover) !important;
   color: var(--text-normal);
@@ -4905,7 +4905,6 @@ tr.pending-delete {
 }
 
 /* ─── Projection v2 (Stocks-style) ─────────────────────────────────────── */
-.ledgr-projection { max-width: 860px; }
 .ledgr-proj-hero { margin: 4px 0 14px; }
 .ledgr-proj-hero-label { font-size: 13px; color: var(--text-muted); font-weight: 500; }
 .ledgr-proj-hero-value {
@@ -4988,8 +4987,88 @@ tr.pending-delete {
   .ledgr-proj-options { flex-wrap: wrap; }
 }
 /* No italics anywhere in the plugin UI */
-:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection, .modal-content) [class*="ledgr-"] {
+:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection, .ledgr-timeline, .modal-content) [class*="ledgr-"] {
   font-style: normal !important;
 }
 .ledgr-card-subtitle { color: var(--text-faint); font-size: 12px; margin-top: 4px; }
 .ledgr-income-row .ledgr-inline-input { border: 1px solid var(--background-modifier-border) !important; background: var(--background-primary) !important; }
+
+/* One container geometry for every tab → the tab bar never moves when switching */
+:is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection, .ledgr-timeline) {
+  max-width: 960px !important;
+  margin: 0 auto !important;
+  padding: 0 var(--ledgr-spacing-md) var(--ledgr-spacing-xl) !important;
+  box-sizing: border-box !important;
+}
+@media (max-width: 500px) {
+  :is(.ledgr-dashboard, .ledgr-networth, .ledgr-statements, .ledgr-calendar, .ledgr-projection, .ledgr-timeline) {
+    padding: 0 12px var(--ledgr-spacing-lg) !important;
+  }
+}
+
+/* ─── Timeline view ────────────────────────────────────────────────────── */
+.ledgr-tl-options { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
+.ledgr-tl-summary {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 8px 0 24px;
+}
+.ledgr-tl-summary-block { background: var(--background-secondary); border-radius: 14px; padding: 12px 16px; }
+.ledgr-tl-summary-row { display: flex; gap: 16px; font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.ledgr-tl-out { color: var(--text-normal); }
+
+.ledgr-tl { position: relative; padding-bottom: 40px; }
+.ledgr-tl-month {
+  font-size: 17px; font-weight: 700; letter-spacing: -0.01em !important;
+  margin: 28px 0 8px; padding-left: 0;
+}
+.ledgr-tl-month:first-child { margin-top: 0; }
+
+.ledgr-tl-day {
+  display: grid; grid-template-columns: 44px 28px 1fr; align-items: stretch;
+}
+.ledgr-tl-date { text-align: right; padding-top: 10px; line-height: 1.1; }
+.ledgr-tl-date-num { font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.ledgr-tl-date-dow { font-size: 11px; color: var(--text-faint); }
+
+/* The rail: a continuous vertical line; dashed for the future */
+.ledgr-tl-rail { position: relative; }
+.ledgr-tl-rail::before {
+  content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; transform: translateX(-50%);
+  background: var(--background-modifier-border);
+}
+.ledgr-tl-day.is-future .ledgr-tl-rail::before {
+  background: repeating-linear-gradient(to bottom, var(--background-modifier-border) 0 4px, transparent 4px 8px);
+}
+.ledgr-tl-dot {
+  position: absolute; left: 50%; top: 16px; width: 10px; height: 10px; border-radius: 50%;
+  transform: translateX(-50%); background: var(--text-muted); box-shadow: 0 0 0 3px var(--background-primary);
+}
+.ledgr-tl-dot.is-in { background: var(--ledgr-green); }
+.ledgr-tl-dot.is-future { background: var(--background-primary); border: 2px solid var(--text-faint); width: 10px; height: 10px; box-sizing: border-box; }
+.ledgr-tl-dot.is-future.is-in { border-color: var(--ledgr-green); }
+
+.ledgr-tl-body { padding: 6px 0 14px 6px; border-bottom: 1px solid var(--background-modifier-border); }
+.ledgr-tl-entry { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; }
+.ledgr-tl-entry-label { font-size: 14px; font-weight: 500; }
+.ledgr-tl-entry-meta { font-size: 12px; color: var(--text-faint); }
+.ledgr-tl-entry-amt { text-align: right; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ledgr-tl-day.is-future .ledgr-tl-entry-label { color: var(--text-muted); }
+.ledgr-tl-entry.is-planned .ledgr-tl-entry-meta::before { content: "◆ "; color: var(--text-muted); }
+.ledgr-tl-balance { font-size: 12px; color: var(--text-faint); text-align: right; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.ledgr-tl-balance.is-neg { color: var(--ledgr-red); }
+
+.ledgr-tl-today {
+  display: flex; align-items: center; gap: 10px;
+  margin: 14px 0 14px 44px; padding: 0;
+}
+.ledgr-tl-today-pill {
+  background: var(--text-normal); color: var(--background-primary);
+  font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+}
+.ledgr-tl-today-bal { font-size: 13px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.ledgr-tl-empty { padding: 24px 0; }
+
+@media (max-width: 500px) {
+  .ledgr-tl-summary-row { font-size: 15px; gap: 10px; flex-wrap: wrap; }
+  .ledgr-tl-day { grid-template-columns: 36px 22px 1fr; }
+  .ledgr-tl-today { margin-left: 36px; }
+}
