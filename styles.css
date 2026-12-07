@@ -5377,3 +5377,50 @@ button.ledgr-budget-btn:not(.mod-cta) { color: var(--text-normal) !important; }
 .ledgr-plan-split-label { color: var(--text-muted); }
 .ledgr-plan-split-item.is-due .ledgr-plan-split-val { color: var(--ledgr-red); }
 .ledgr-plan-legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+/* ─── This month v3 ───────────────────────────────────────────────────── */
+.ledgr-month-plan .ledgr-plan-value { font-size: 24px; font-weight: 650; color: var(--text-normal); }
+.ledgr-month-plan .ledgr-plan-value.is-neg { color: var(--ledgr-red); }
+.ledgr-month-plan .ledgr-plan-value.is-pos { color: var(--ledgr-green); }
+
+/* colour system: paid = solid red, due = light red, balance = green */
+.ledgr-month-plan .ledgr-plan-seg.is-paid { background: var(--ledgr-red); opacity: 1; }
+.ledgr-month-plan .ledgr-plan-seg.is-due  { background: var(--ledgr-red); opacity: 0.35; }
+.ledgr-month-plan .ledgr-plan-seg.is-left { background: var(--ledgr-green); opacity: 1; }
+.ledgr-month-plan .ledgr-plan-legend, .ledgr-month-plan .ledgr-plan-split { display: none; }
+
+.ledgr-plan-mini { margin-top: 8px; max-width: 220px; }
+.ledgr-plan-mini-bar { display: flex; gap: 2px; height: 6px; border-radius: 3px; overflow: hidden; }
+.ledgr-plan-mini-bar .ledgr-plan-seg { height: 100%; border-radius: 3px; }
+.ledgr-plan-mini-labels { display: flex; justify-content: space-between; margin-top: 4px; font-size: 12px; color: var(--text-muted); white-space: nowrap; gap: 8px; }
+.ledgr-plan-mini-val { font-weight: 600; font-variant-numeric: tabular-nums; }
+.ledgr-plan-mini-label.is-paid .ledgr-plan-mini-val { color: var(--ledgr-red); }
+.ledgr-plan-mini-label.is-due .ledgr-plan-mini-val { color: var(--text-normal); }
+
+.ledgr-month-plan .ledgr-plan-bar { height: 8px !important; margin-top: 18px; }
+
+/* Breakdown rows: single compact line */
+.ledgr-month-plan .ledgr-plan-list { margin-top: 14px; }
+.ledgr-month-plan .ledgr-plan-row {
+  grid-template-columns: 80px minmax(60px, 1fr) minmax(0, auto) 90px;
+  gap: 14px; padding: 7px 0;
+}
+.ledgr-month-plan .ledgr-plan-row-label { font-size: 13px; font-weight: 600; }
+.ledgr-month-plan .ledgr-plan-row-detail { font-size: 12px; color: var(--text-muted); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ledgr-month-plan .ledgr-plan-row-bar { height: 6px; background: color-mix(in srgb, var(--ledgr-red) 20%, transparent); }
+.ledgr-month-plan .ledgr-plan-row-bar.is-empty { background: transparent; }
+.ledgr-month-plan .ledgr-plan-row-fill { background: var(--ledgr-red); }
+.ledgr-month-plan .ledgr-plan-row-amt { font-size: 13px; }
+@media (max-width: 600px) {
+  .ledgr-month-plan .ledgr-plan-value { font-size: 18px; }
+  .ledgr-plan-mini { max-width: none; }
+  .ledgr-plan-mini-labels { flex-direction: column; gap: 0; }
+  .ledgr-month-plan .ledgr-plan-row {
+    grid-template-columns: 1fr auto; grid-template-areas: "label amt" "bar bar" "detail detail"; row-gap: 4px;
+  }
+  .ledgr-month-plan .ledgr-plan-row-label { grid-area: label; }
+  .ledgr-month-plan .ledgr-plan-row-amt { grid-area: amt; }
+  .ledgr-month-plan .ledgr-plan-row-bar { grid-area: bar; }
+  .ledgr-month-plan .ledgr-plan-row-bar.is-empty { display: none; }
+  .ledgr-month-plan .ledgr-plan-row-detail { grid-area: detail; text-align: left; }
+}

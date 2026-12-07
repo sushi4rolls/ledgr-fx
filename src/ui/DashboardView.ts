@@ -1238,26 +1238,33 @@ export class DashboardView extends ItemView {
       c.createDiv({ text: label, cls: "ledgr-stat-label" });
       c.createDiv({ text: value, cls: `ledgr-plan-value ${cls}` });
       if (sub) c.createDiv({ text: sub, cls: "ledgr-stat-sub" });
+      return c;
     };
     const incomeSub = received > 0
       ? (expected > 0 && Math.abs(received - expected) / expected > 0.02 ? `received · ${fmt(expected)} expected` : "received")
       : expected > 0 ? "expected" : "set expected income in Projection";
-    cell("Income", fmt(income), "is-pos", incomeSub);
-    cell("Expenses", fmt(expensesTotal), "");
-    // Paid / due as two clear figures under the total
-    const expCell = grid.lastElementChild as HTMLElement;
-    const split = expCell.createDiv("ledgr-plan-split");
-    const part = (label: string, v: number, cls: string) => {
-      const p = split.createDiv(`ledgr-plan-split-item ${cls}`);
-      p.createSpan({ cls: "ledgr-plan-dot" });
-      p.createSpan({ text: fmt(v), cls: "ledgr-plan-split-val" });
-      p.createSpan({ text: ` ${label}`, cls: "ledgr-plan-split-label" });
-    };
-    part("paid", paidSoFar, "is-paid");
-    part("due", toGo, "is-due");
-    cell("Left over", fmt(left), left >= 0 ? "is-pos" : "is-neg", "end of month");
+    cell("Income", fmt(income), "", incomeSub);
 
-    // Bar: paid | to go | left over, relative to the larger of income and expenses
+    // Expenses: red total + paid/due mini bar
+    const exp = cell("Expenses", fmt(expensesTotal), "is-neg");
+    const mini = exp.createDiv("ledgr-plan-mini");
+    const miniBar = mini.createDiv("ledgr-plan-mini-bar");
+    if (expensesTotal > 0) {
+      miniBar.createDiv({ cls: "ledgr-plan-seg is-paid" }).style.width = `${(paidSoFar / expensesTotal) * 100}%`;
+      miniBar.createDiv({ cls: "ledgr-plan-seg is-due" }).style.width = `${(toGo / expensesTotal) * 100}%`;
+    }
+    const miniLab = mini.createDiv("ledgr-plan-mini-labels");
+    const ml = (v: number, label: string, cls: string) => {
+      const sp = miniLab.createSpan(`ledgr-plan-mini-label ${cls}`);
+      sp.createSpan({ text: fmt(v), cls: "ledgr-plan-mini-val" });
+      sp.createSpan({ text: ` ${label}` });
+    };
+    ml(paidSoFar, "paid", "is-paid");
+    ml(toGo, "due", "is-due");
+
+    cell("Balance", `${left < 0 ? "−" : ""}${fmt(Math.abs(left))}`, left >= 0 ? "is-pos" : "is-neg", "at end of month");
+
+    // Big bar: paid (dark red) | due (light red) | balance (green) — relative to income
     const scale = Math.max(income, expensesTotal) || 1;
     const bar = card.createDiv("ledgr-plan-bar");
     const seg = (v: number, cls: string) => {
@@ -1265,51 +1272,37 @@ export class DashboardView extends ItemView {
       if (w > 0) bar.createDiv({ cls: `ledgr-plan-seg ${cls}` }).style.width = `${w}%`;
     };
     seg(paidSoFar, "is-paid"); seg(toGo, "is-due"); seg(Math.max(0, left), "is-left");
-    if (left < 0) seg(-left, "is-over");
-    const legend = card.createDiv("ledgr-plan-legend");
-    const leg = (label: string, v: number, cls: string) => {
-      const l = legend.createSpan(`ledgr-plan-legend-item ${cls}`);
-      l.createSpan({ cls: "ledgr-plan-dot" });
-      l.createSpan({ text: `${label} ${fmt(v)}` });
-    };
-    leg("Paid", paidSoFar, "is-paid");
-    leg("Due", toGo, "is-due");
-    if (left >= 0) leg("Left over", left, "is-left");
-    else leg("Short", -left, "is-over");
 
-    // Breakdown rows
+    // Breakdown: one compact line each — name · bar · detail · amount
     const list = card.createDiv("ledgr-plan-list");
     const row = (label: string, detail: string, amount: number, progress?: number) => {
       const r = list.createDiv("ledgr-plan-row");
-      const l = r.createDiv("ledgr-plan-row-main");
-      l.createDiv({ text: label, cls: "ledgr-plan-row-label" });
-      l.createDiv({ text: detail, cls: "ledgr-plan-row-detail" });
+      r.createDiv({ text: label, cls: "ledgr-plan-row-label" });
       if (progress !== undefined) {
         const pb = r.createDiv("ledgr-plan-row-bar");
         pb.createDiv({ cls: `ledgr-plan-row-fill${progress > 1 ? " is-over" : ""}` }).style.width = `${Math.min(100, progress * 100)}%`;
       } else r.createDiv("ledgr-plan-row-bar is-empty");
+      r.createDiv({ text: detail, cls: "ledgr-plan-row-detail" });
       r.createDiv({ text: fmt(amount), cls: "ledgr-plan-row-amt" });
     };
     if (billsTotal > 0) {
       row("Bills", billsDue > 0 ? `${fmt(billsPaid)} paid · ${fmt(billsDue)} due` : "all paid", billsTotal, billsTotal ? billsPaid / billsTotal : 0);
     }
     if (plannedTotal > 0) {
-      const names = plannedTx.map((t) => `${t.note && t.note !== "-" ? t.note : t.subcategory} (${window.moment(t.date).format("D MMM")})`);
-      row("Planned", names.slice(0, 3).join(", ") + (names.length > 3 ? ` +${names.length - 3}` : ""), plannedTotal);
+      const names = plannedTx.map((t) => `${t.note && t.note !== "-" ? t.note : t.subcategory} (${window.moment(t.date).format("MMM D")})`);
+      row("Planned", names.slice(0, 2).join(", ") + (names.length > 2 ? ` +${names.length - 2}` : ""), plannedTotal);
     }
     if (budgetLimit > 0) {
-      let detail = `${fmt(budgetSpent)} of ${fmt(budgetLimit)} spent`;
+      let detail = `${fmt(budgetSpent)} of ${fmt(budgetLimit)}`;
       if (month === today.slice(0, 7)) {
         const daysLeft = window.moment(today).daysInMonth() - window.moment(today).date() + 1;
         const remaining = budgetLimit - budgetSpent;
-        detail += remaining >= 0
-          ? ` · ${fmt(remaining / daysLeft)}/day for ${daysLeft} day${daysLeft === 1 ? "" : "s"}`
-          : ` · ${fmt(-remaining)} over`;
+        detail += remaining >= 0 ? ` · ${fmt(remaining / daysLeft)}/day` : ` · ${fmt(-remaining)} over`;
       }
       row("Budgets", detail, Math.max(budgetLimit, budgetSpent), budgetSpent / budgetLimit);
     }
     if (otherSpent > 0) {
-      row("Other spending", "not budgeted", otherSpent);
+      row("Other", "not budgeted", otherSpent);
     }
   }
 
