@@ -25,6 +25,7 @@ import { loadBills, RecurringBill, resolveBillDueDay, isBillPaymentLogged, getDa
 import { resolveLiabilityDueDay, formatDueLabel } from "../data/liabilities";
 import { BillPaymentModal } from "./BillPaymentModal";
 import { billDayInMonth } from "../data/cashflowTimeline";
+import { computeProjection } from "../data/projectionData";
 
 export const DASHBOARD_VIEW_TYPE = "ledgr-dashboard";
 
@@ -229,6 +230,9 @@ export class DashboardView extends ItemView {
     // keep the actual-results cards (income, expenses, net, savings rate).
     const planShown = this.currentMonth >= window.moment().format("YYYY-MM");
     if (planShown) {
+      if (this.currentMonth === window.moment().format("YYYY-MM")) {
+        await this.renderNetWorthStrip(contentEl);
+      }
       await this.renderMonthPlan(contentEl, transactions, budgetConfig);
     }
 
@@ -1169,6 +1173,69 @@ export class DashboardView extends ItemView {
     setBtn.onclick = () => void doSet();
     inp.onkeydown = (e) => { if (e.key === "Enter") void doSet(); };
     cancelLink.onclick = () => { form.addClass("ledgr-hidden"); link.removeClass("ledgr-hidden"); };
+  }
+
+  /**
+   * Net worth now + projected at the end of this month.
+   * Projection: current net worth + change in liquid balance (bank, e-wallet,
+   * cash) until month end, from the same engine as the Projection view.
+   */
+  async renderNetWorthStrip(parent: HTMLElement) {
+    const s = this.plugin.settings;
+    const cur = this.viewCurrency;
+    const fmt = (n: number) => formatCurrency(n, cur);
+    const toCur = (amt: number, c: string) => convertToBase(amt, c || s.baseCurrency, cur, s.exchangeRates) ?? 0;
+
+    try {
+      const nw = await loadNetWorth(this.app, s);
+      if (nw.accounts.length === 0 && nw.brokerages.length === 0) return;
+
+      const assets = nw.accounts.filter((a) => !a.isLiability).reduce((t, a) => t + toCur(a.balance, a.currency), 0)
+        + nw.brokerages.reduce((t, b) => t + toCur(b.value, b.currency), 0);
+      const liabilities = nw.accounts.filter((a) => a.isLiability).reduce((t, a) => t + toCur(a.balance, a.currency), 0);
+      const netWorth = assets - liabilities;
+
+      // Liquid balance change until the last day of this month
+      const today = window.moment().format("YYYY-MM-DD");
+      const month = today.slice(0, 7);
+      const daysLeft = Math.max(1, window.moment(today).endOf("month").diff(window.moment(today), "days"));
+      let eom: number | null = null;
+      try {
+        const { result } = await computeProjection(this.app, s, daysLeft, s.projectionIncludeBudgets);
+        const liquidNow = nw.accounts
+          .filter((a) => !a.isLiability && ["bank", "ewallet", "cash"].includes(a.type))
+          .reduce((t, a) => t + (convertToBase(a.balance, a.currency, s.baseCurrency, s.exchangeRates) ?? 0), 0);
+        const endLiquid = result.months.find((m) => m.month === month)?.endBalance ?? result.endBalance;
+        eom = netWorth + toCur(endLiquid - liquidNow, s.baseCurrency);
+      } catch (e) {
+        console.error("Ledgr: end-of-month projection failed", e);
+      }
+
+      const row = parent.createDiv("ledgr-stat-row ledgr-nw-strip");
+
+      const nowTile = row.createDiv("ledgr-stat ledgr-stat-link");
+      nowTile.createDiv({ text: "Net worth", cls: "ledgr-stat-label" });
+      nowTile.createDiv({ text: fmt(netWorth), cls: `ledgr-stat-value${netWorth < 0 ? " is-neg" : ""}` });
+      const asOf = nw.updatedAt ? `balances from ${window.moment(nw.updatedAt).format("MMM D")}` : "current balances";
+      nowTile.createDiv({ text: asOf, cls: "ledgr-stat-sub" });
+      nowTile.onclick = () => void this.plugin.openView("ledgr-networth");
+
+      const eomTile = row.createDiv("ledgr-stat ledgr-stat-link");
+      eomTile.createDiv({ text: `End of ${window.moment(month + "-01").format("MMMM")}`, cls: "ledgr-stat-label" });
+      if (eom === null) {
+        eomTile.createDiv({ text: "—", cls: "ledgr-stat-value" });
+        eomTile.createDiv({ text: "projection unavailable", cls: "ledgr-stat-sub" });
+      } else {
+        eomTile.createDiv({ text: fmt(eom), cls: `ledgr-stat-value${eom < 0 ? " is-neg" : ""}` });
+        const delta = eom - netWorth;
+        const sub = eomTile.createDiv({ cls: "ledgr-stat-sub" });
+        sub.createSpan({ text: `${delta >= 0 ? "+" : "−"}${fmt(Math.abs(delta))}`, cls: delta >= 0 ? "is-pos" : "is-neg" });
+        sub.createSpan({ text: " vs now" });
+      }
+      eomTile.onclick = () => void this.plugin.openView("ledgr-projection");
+    } catch (e) {
+      console.error("Ledgr: net worth strip failed", e);
+    }
   }
 
   async renderMonthPlan(parent: HTMLElement, transactions: Transaction[], budgetConfig: BudgetConfig) {

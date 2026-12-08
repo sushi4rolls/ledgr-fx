@@ -5534,3 +5534,13 @@ button.ledgr-budget-btn:not(.mod-cta) { color: var(--text-normal) !important; }
 .is-mobile .view-content > .ledgr-sticky-zone:first-child {
   margin-top: var(--ledgr-top-pad, 0px);
 }
+
+/* ─── Dashboard: net worth now / end of month ─────────────────────────── */
+.ledgr-nw-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 0 16px; }
+.ledgr-stat-link { cursor: pointer; transition: background 0.15s ease; }
+.ledgr-stat-link:hover { background: var(--background-modifier-hover); }
+@media (max-width: 500px) {
+  .ledgr-nw-strip { gap: 8px; }
+  .ledgr-nw-strip .ledgr-stat { padding: 10px 12px; }
+  .ledgr-nw-strip .ledgr-stat-value { font-size: 18px; }
+}
