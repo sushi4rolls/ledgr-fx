@@ -217,7 +217,8 @@ export class TimelineView extends ItemView {
         const target = todayEl;
         window.setTimeout(() => {
           const stickyH = (contentEl.querySelector(".ledgr-sticky-zone") as HTMLElement | null)?.offsetHeight ?? 0;
-          contentEl.scrollTop = Math.max(0, target.offsetTop - stickyH - 140);
+          const overlap = parseFloat(contentEl.style.getPropertyValue("--ledgr-top-overlap")) || 0;
+          contentEl.scrollTop = Math.max(0, target.offsetTop - stickyH - overlap - 140);
         }, 30);
       } else {
         contentEl.scrollTop = prevScroll;

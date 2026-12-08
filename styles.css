@@ -5524,3 +5524,13 @@ button.ledgr-budget-btn:not(.mod-cta) { color: var(--text-normal) !important; }
   .ledgr-list-orig, .ledgr-tl-entry-orig { display: none; }
   .ledgr-tl-today { margin-left: 36px; }
 }
+
+/* ─── Mobile: keep the tab bar clear of Obsidian's floating header ───────
+   --ledgr-top-overlap / --ledgr-top-pad are measured at runtime
+   (src/ui/headerOffset.ts) and set on the view's .view-content. */
+.is-mobile .view-content > .ledgr-sticky-zone {
+  top: var(--ledgr-top-overlap, 0px);
+}
+.is-mobile .view-content > .ledgr-sticky-zone:first-child {
+  margin-top: var(--ledgr-top-pad, 0px);
+}

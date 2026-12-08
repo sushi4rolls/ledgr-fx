@@ -1,6 +1,7 @@
 import { App, Events, Notice, Plugin, Platform } from "obsidian";
 import { refreshExchangeRates, ratesAreStale } from "./data/fxRates";
 import { ensureFolder } from "./data/vaultIO";
+import { installHeaderOffset } from "./ui/headerOffset";
 import { formatCurrency } from "./constants/currencies";
 
 interface DailyNotesPluginInstance {
@@ -64,6 +65,8 @@ export default class LedgrPlugin extends Plugin {
       callback: () => { void this.updateExchangeRates(true); },
     });
     this.app.workspace.onLayoutReady(() => {
+      // Phone: keep the sticky tab bar clear of Obsidian's floating header
+      installHeaderOffset(this);
       // Onboarding only for a genuinely new vault. On mobile (iCloud/Sync) the
       // plugin's data.json may not have arrived yet, so `firstRun` alone would
       // pop the modal over the restored note at every fresh start.
