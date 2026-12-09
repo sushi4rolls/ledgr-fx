@@ -94,4 +94,7 @@ export async function saveNetWorth(app: App, settings: LedgrSettings, data: NetW
     await ensureParentFolder(app, filePath);
     await app.vault.create(filePath, content);
   }
+  // Ledgr FX: let the other tabs (Projection, Timeline, Statements, Dashboard…)
+  // refresh. Separate event so the Net Worth view doesn't re-render itself mid-edit.
+  app.workspace.trigger("ledgr:networth-saved");
 }

@@ -42,6 +42,9 @@ export class StatementsView extends ItemView {
     this.containerEl.addClass("ledgr-view-active");
     await this.render();
     this.registerEvent(
+      (this.app.workspace as Events).on("ledgr:networth-saved", async () => { await this.render(); })
+    );
+    this.registerEvent(
       (this.app.workspace as Events).on("ledgr:settings-changed", async () => {
         await this.render();
       })

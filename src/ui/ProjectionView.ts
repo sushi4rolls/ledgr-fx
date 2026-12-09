@@ -43,7 +43,7 @@ export class ProjectionView extends ItemView {
     this.containerEl.addClass("ledgr-view-active");
     await this.render();
     const rerender = async () => { await this.render(); };
-    for (const evt of ["ledgr:transaction-saved", "ledgr:networth-updated", "ledgr:settings-changed", "ledgr:categories-updated"]) {
+    for (const evt of ["ledgr:transaction-saved", "ledgr:networth-updated", "ledgr:networth-saved", "ledgr:settings-changed", "ledgr:categories-updated"]) {
       this.registerEvent((this.app.workspace as Events).on(evt, rerender));
     }
     this.registerDomEvent(window, "resize", () => {
