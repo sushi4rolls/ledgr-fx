@@ -316,7 +316,9 @@ export class ProjectionView extends ItemView {
     const showDay = (d: TimelineDay | null) => {
       if (!note) return;
       note.empty();
-      const evs = (d?.events ?? []).filter((e) => e.kind !== "budget");
+      // Income first (largest first), then expenses (largest first)
+      const evs = (d?.events ?? []).filter((e) => e.kind !== "budget")
+        .sort((a, b) => (b.amount > 0 ? 1 : 0) - (a.amount > 0 ? 1 : 0) || Math.abs(b.amount) - Math.abs(a.amount));
       if (!d || evs.length === 0) { note.removeClass("is-visible"); return; }
       note.addClass("is-visible");
       evs.forEach((e) => {
