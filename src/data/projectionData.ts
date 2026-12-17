@@ -38,7 +38,10 @@ export async function computeProjection(
   }
   const monthTxs: Transaction[][] = await Promise.all(months.map((m) => readMonthTransactions(app, s, m)));
   const currentMonthTxs = monthTxs[0] ?? [];
-  const futureTxs = ([] as Transaction[]).concat(...monthTxs).filter((t) => t.date > today);
+  // Keep each planned transaction's file position so the UI can edit / delete it
+  const futureTxs = ([] as Transaction[]).concat(
+    ...monthTxs.map((list, mi) => list.map((t, index) => Object.assign({}, t, { __ref: { month: months[mi], index } }))),
+  ).filter((t) => t.date > today);
 
   const result = buildCashflowTimeline({
     today, horizonDays, base: s.baseCurrency, rates: s.exchangeRates,

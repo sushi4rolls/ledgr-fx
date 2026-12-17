@@ -1,4 +1,5 @@
 import { ItemView, WorkspaceLeaf, TFile, normalizePath, Notice, Events, setIcon, Platform } from "obsidian";
+import { deleteTransactionAt } from "../data/transactions";
 import { BudgetRemainingModal } from "./BudgetRemainingModal";
 import { Transaction } from "../data/transactions";
 import { renderTabNav } from "./tabs";
@@ -1587,19 +1588,7 @@ export class DashboardView extends ItemView {
     const file = this.app.vault.getAbstractFileByPath(filePath);
     if (!(file instanceof TFile)) return;
 
-    const content = await this.app.vault.read(file);
-    const lines = content.split("\n");
-    const dataLineIndices: number[] = [];
-    lines.forEach((l, i) => { if (l.startsWith("| 20")) dataLineIndices.push(i); });
-    const targetIdx = dataLineIndices[lineIndex];
-    if (targetIdx === undefined) return;
-
-    // Remove the table row and its following Dataview %% line if present
-    const deleteCount = lines[targetIdx + 1]?.startsWith("%%") ? 2 : 1;
-    lines.splice(targetIdx, deleteCount);
-    await this.app.vault.modify(file, lines.join("\n"));
-    new Notice("Transaction deleted");
-    this.app.workspace.trigger("ledgr:transaction-saved");
+    if (await deleteTransactionAt(this.app, this.plugin.settings, month, lineIndex)) new Notice("Transaction deleted");
   }
 
   renderObligationsFirstRun(parent: HTMLElement) {

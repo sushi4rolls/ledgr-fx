@@ -154,3 +154,22 @@ export async function setBudgetAdjustment(
   }
   app.workspace.trigger("ledgr:transaction-saved");
 }
+
+/**
+ * Delete the n-th transaction (0-based, file order) of a month file — removes
+ * the table row and its Dataview line. Same indexing as readMonthTransactions.
+ */
+export async function deleteTransactionAt(app: App, settings: LedgrSettings, month: string, index: number): Promise<boolean> {
+  const filePath = normalizePath(`${settings.financeFolder}/transactions/${month}.md`);
+  const file = app.vault.getAbstractFileByPath(filePath);
+  if (!(file instanceof TFile)) return false;
+  const lines = (await app.vault.read(file)).split("\n");
+  const dataLineIndices: number[] = [];
+  lines.forEach((l, i) => { if (l.startsWith("| 20")) dataLineIndices.push(i); });
+  const target = dataLineIndices[index];
+  if (target === undefined) return false;
+  lines.splice(target, lines[target + 1]?.startsWith("%%") ? 2 : 1);
+  await app.vault.modify(file, lines.join("\n"));
+  app.workspace.trigger("ledgr:transaction-saved");
+  return true;
+}

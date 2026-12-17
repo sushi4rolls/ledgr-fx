@@ -1,4 +1,5 @@
 import { ItemView, WorkspaceLeaf, Events } from "obsidian";
+import { renderPlannedActions } from "./plannedActions";
 import LedgrPlugin from "../main";
 import { renderTabNav } from "./tabs";
 import { getConversionFactor, convertToBase } from "../data/reader";
@@ -18,6 +19,7 @@ interface Entry {
   amount: number;                               // signed, base currency
   original?: { amount: number; currency: string };
   kind: "actual" | "income" | "bill" | "planned";
+  ref?: { month: string; index: number };
 }
 
 const RANGES = [
@@ -99,6 +101,7 @@ export class TimelineView extends ItemView {
         amount: e.amount,
         original: e.original,
         kind: e.kind === "income" ? "income" : e.kind === "planned" ? "planned" : "bill",
+        ref: e.ref,
       });
     }
 
@@ -131,7 +134,8 @@ export class TimelineView extends ItemView {
         b.onclick = () => { this.viewCurrency = c; void this.render(false); };
       });
       const btnRow = controls.createDiv("ledgr-btn-row");
-      const plan = btnRow.createEl("button", { text: "Plan", cls: "ledgr-budget-btn" });
+      const plan = btnRow.createEl("button", { text: "+ Plan", cls: "ledgr-budget-btn" });
+      plan.title = "Plan a future expense or income";
       plan.onclick = () => new QuickCaptureModal(this.app, s, undefined, {
         type: "expense", date: window.moment().add(7, "days").format("YYYY-MM-DD"),
       }).open();
@@ -250,6 +254,7 @@ export class TimelineView extends ItemView {
         right.createSpan({ text: formatCurrency(Math.abs(e.original.amount), e.original.currency), cls: "ledgr-tl-entry-orig" });
       }
       right.createSpan({ text: this.fmtSigned(e.amount), cls: e.amount >= 0 ? "is-pos" : "is-neg" });
+      if (e.kind === "planned" && e.ref) renderPlannedActions(row, this.plugin, e.ref);
     });
     if (future && balance !== null) {
       body.createDiv({ text: `Balance ${this.fmt(balance)}`, cls: `ledgr-tl-balance${balance < 0 ? " is-neg" : ""}` });

@@ -1,4 +1,5 @@
 import { ItemView, WorkspaceLeaf, Events, Notice } from "obsidian";
+import { renderPlannedActions } from "./plannedActions";
 import LedgrPlugin from "../main";
 import { renderTabNav } from "./tabs";
 import { getConversionFactor } from "../data/reader";
@@ -105,7 +106,8 @@ export class ProjectionView extends ItemView {
       });
 
       const btnRow = controls.createDiv("ledgr-btn-row");
-      const planBtn = btnRow.createEl("button", { text: "+ Plan expense", cls: "ledgr-log-btn mod-cta" });
+      const planBtn = btnRow.createEl("button", { text: "+ Plan", cls: "ledgr-log-btn mod-cta" });
+      planBtn.title = "Plan a future expense or income";
       planBtn.onclick = () => new QuickCaptureModal(this.app, s, undefined, {
         type: "expense", date: window.moment().add(7, "days").format("YYYY-MM-DD"),
       }).open();
@@ -431,6 +433,8 @@ export class ProjectionView extends ItemView {
           amt.createSpan({ text: formatCurrency(Math.abs(e.original.amount), e.original.currency), cls: "ledgr-list-orig" });
         }
         amt.createSpan({ text: this.fmtSigned(e.amount), cls: `ledgr-list-amt ${e.amount >= 0 ? "is-pos" : "is-neg"}` });
+        if (e.kind === "planned" && e.ref) renderPlannedActions(row, this.plugin, e.ref);
+        else row.createDiv("ledgr-list-actions");
       });
       if (!all && list.length > LIMIT) {
         const more = ul.createEl("button", { text: list.length > MAX ? `Show next ${MAX}` : `Show all ${list.length}`, cls: "ledgr-link-btn ledgr-proj-more" });

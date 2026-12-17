@@ -31,6 +31,7 @@ export interface TimelineEvent {
   amount: number;        // signed, base currency (+ in, − out)
   original?: { amount: number; currency: string }; // as entered, when not base
   kind: TimelineEventKind;
+  ref?: { month: string; index: number };           // planned items: where the transaction lives
 }
 
 export interface TimelineDay {
@@ -144,11 +145,13 @@ export function buildCashflowTimeline(input: TimelineInput): TimelineResult {
   };
 
   const events: TimelineEvent[] = [];
-  const push = (date: string, label: string, amount: number, currency: string, kind: TimelineEventKind) => {
+  const push = (date: string, label: string, amount: number, currency: string, kind: TimelineEventKind,
+    ref?: { month: string; index: number }) => {
     const baseAmt = toBase(amount, currency);
     events.push({
       date, label, amount: baseAmt, kind,
       original: currency && currency !== base ? { amount, currency } : undefined,
+      ref,
     });
   };
 
@@ -203,7 +206,8 @@ export function buildCashflowTimeline(input: TimelineInput): TimelineResult {
   for (const tx of input.futureTxs) {
     if (!inRange(tx.date)) continue;
     const sign = tx.type === "income" ? 1 : -1;
-    push(tx.date, tx.note && tx.note !== "-" ? tx.note : tx.subcategory || tx.category, sign * tx.amount, tx.currency, "planned");
+    push(tx.date, tx.note && tx.note !== "-" ? tx.note : tx.subcategory || tx.category, sign * tx.amount, tx.currency, "planned",
+      (tx as Transaction & { __ref?: { month: string; index: number } }).__ref);
   }
 
   // ── Budgets (variable spending), spread per day ──
