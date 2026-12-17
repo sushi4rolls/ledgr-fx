@@ -5550,3 +5550,22 @@ button.ledgr-budget-btn:not(.mod-cta) { color: var(--text-normal) !important; }
 .ledgr-list-row:hover .ledgr-planned-actions, .ledgr-tl-entry:hover .ledgr-planned-actions { opacity: 1; }
 .ledgr-tl-entry .ledgr-planned-actions { margin-left: 6px; }
 .ledgr-tl-entry .ledgr-planned-actions button { width: 24px !important; height: 24px !important; }
+
+/* Modals: currency dropdown keeps room for its chevron */
+.ledgr-modal select, .ledgr-modal select.dropdown {
+  padding: 0 28px 0 10px !important;
+  min-width: 84px; width: auto;
+  height: var(--input-height, 34px);
+  line-height: normal;
+  text-align: left;
+}
+/* Modals: selected segment clearly filled (dark mode had no contrast) */
+.ledgr-modal .ledgr-toggle-group button.ledgr-toggle-btn {
+  color: var(--text-muted) !important;
+}
+.ledgr-modal .ledgr-toggle-group button.ledgr-toggle-btn.active {
+  background: var(--text-normal) !important;
+  color: var(--background-primary) !important;
+  box-shadow: none !important;
+  font-weight: 600;
+}
