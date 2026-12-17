@@ -5569,3 +5569,10 @@ button.ledgr-budget-btn:not(.mod-cta) { color: var(--text-normal) !important; }
   box-shadow: none !important;
   font-weight: 600;
 }
+/* Timeline: planned-item actions sit inline, left of the amount */
+.ledgr-tl-entry-amt .ledgr-planned-actions { margin: 0 2px 0 0; align-self: center; opacity: 0.45; }
+.ledgr-tl-entry:hover .ledgr-tl-entry-amt .ledgr-planned-actions { opacity: 1; }
+.ledgr-tl-entry-amt .ledgr-planned-actions button { width: 22px !important; height: 22px !important; border-radius: 6px !important; }
+.ledgr-tl-entry-amt .ledgr-planned-actions button svg { width: 13px; height: 13px; }
+.ledgr-tl-entry-amt .ledgr-planned-actions button.ledgr-del-btn { font-size: 12px; }
+.ledgr-tl-entry-amt .ledgr-planned-actions button.ledgr-del-confirm { width: auto !important; padding: 0 6px !important; }
